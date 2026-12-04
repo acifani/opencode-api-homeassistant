@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments / tooling
+.venv/
+venv/
+.ruff_cache/
+.ty_cache/
+.pytest_cache/
+.mypy_cache/
+
+# uv
+uv.lock.bak
+
+# Test and coverage artifacts
+blueprints/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+snapshots/*/.failed/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp

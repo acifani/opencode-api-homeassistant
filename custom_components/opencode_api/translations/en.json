@@ -1,0 +1,388 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "OpenCode API profile",
+        "description": "Each profile is independent and keeps its own key, plan and capabilities. Setup checks the key with a model-list request only and never sends a prompt.\n\nOpenCode Go is designed for coding agents. Home Assistant is a general home-automation assistant, not a coding agent, so Go chat and text tasks may be outside the plan's intended use. See the [Go client rules]({go_rules_url}) and [Console terms]({terms_url}). Tick the Go acknowledgment only if your workload qualifies. Go decision tasks are not affected, and you can add a Go profile without the acknowledgment to use decisions only.\n\nConsole Extra Usage can spend pay-as-you-go credits even when Home Assistant uses a Go profile.",
+        "data": {
+          "name": "Profile name",
+          "api_key": "API key",
+          "plan": "Plan",
+          "go_chat_ack": "Go coding-use acknowledgment"
+        },
+        "data_description": {
+          "name": "A name for this profile. Use a different name for each Console key.",
+          "api_key": "Use a Console API key with Models › Request permission, which includes Read. Home Assistant stores the key and sends it only to opencode.ai.",
+          "plan": "Pay as you go spends Console credits. Go uses your coding plan's limits.",
+          "go_chat_ack": "I understand that OpenCode Go is designed for coding agents and that my Home Assistant chat and text use may be outside its intended use."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure OpenCode API profile",
+        "description": "Change this profile's name or key. The plan cannot be changed: to use another plan, add a new profile entry. On a Go profile, removing the acknowledgment is refused while a conversation or text task subentry still needs it, so delete that subentry first. Go is designed for coding agents, and the same acknowledgment applies when you enable Go chat or text tasks. See the [Go client rules]({go_rules_url}).",
+        "data": {
+          "name": "Profile name",
+          "api_key": "API key",
+          "go_chat_ack": "Go coding-use acknowledgment"
+        },
+        "data_description": {
+          "name": "A name for this profile. Use a different name for each Console key.",
+          "api_key": "Use a Console API key with Models › Request permission, which includes Read. Leave blank to keep the current key.",
+          "go_chat_ack": "I understand that OpenCode Go is designed for coding agents and that my Home Assistant chat and text use may be outside its intended use."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate OpenCode API",
+        "description": "The key for {name} was rejected or revoked. Enter a new Console API key for this profile. The plan and subentries stay unchanged.",
+        "data": {
+          "api_key": "API key"
+        },
+        "data_description": {
+          "api_key": "Use a Console API key with Models › Request permission, which includes Read."
+        }
+      }
+    },
+    "error": {
+      "invalid_api_key": "OpenCode rejected this API key. Check that it is current.",
+      "permission": "This key cannot read the model list. Grant Models › Request in Console to list models and run requests.",
+      "entitlement": "This key's workspace does not have the subscription the selected plan needs.",
+      "forbidden": "OpenCode refused the request for this key. Check the key's scope and the selected plan.",
+      "budget": "The account's budget or credits are exhausted. Top up or raise the budget in Console.",
+      "rate_limited": "OpenCode is rate limiting this key. Wait a moment and try again.",
+      "cannot_connect": "Could not reach OpenCode. Check your network connection and try again.",
+      "invalid_catalog": "OpenCode returned a model list this integration cannot read. Try again after the service recovers.",
+      "unknown": "Unexpected error. Check the Home Assistant log for details."
+    },
+    "abort": {
+      "already_configured": "This API key and plan are already configured in another profile.",
+      "reauth_successful": "Reauthentication was successful.",
+      "reconfigure_successful": "The profile was updated.",
+      "subentries_not_supported": "These subentries need a capability this profile would no longer allow: {subentries}. Delete them first, then remove the acknowledgment."
+    }
+  },
+  "exceptions": {
+    "invalid_api_key": {
+      "message": "OpenCode rejected the API key. Replace it with a current key."
+    },
+    "permission": {
+      "message": "This key lacks a Console permission this request needs. Check the key's Models permissions in Console."
+    },
+    "entitlement": {
+      "message": "This key's workspace does not have the subscription the selected plan needs."
+    },
+    "forbidden": {
+      "message": "OpenCode refused the request. Check the key's scope and the selected plan."
+    },
+    "budget": {
+      "message": "The account's budget or credits are exhausted. Top up or raise the budget in Console, then try again."
+    },
+    "rate_limited": {
+      "message": "OpenCode is rate limiting this key. Wait a moment and try again."
+    },
+    "cannot_connect": {
+      "message": "Could not reach OpenCode. Check your network connection and try again."
+    },
+    "invalid_catalog": {
+      "message": "OpenCode returned a model list this integration cannot read. Try again after the service recovers."
+    },
+    "invalid_response": {
+      "message": "OpenCode returned a response this integration cannot use. Try again."
+    },
+    "invalid_completion": {
+      "message": "OpenCode returned a chat reply this integration cannot use. Try again."
+    },
+    "invalid_json": {
+      "message": "OpenCode returned data that is not valid JSON. Try again."
+    },
+    "invalid_structure": {
+      "message": "OpenCode returned data that does not match the requested structure. Try again."
+    },
+    "invalid_image": {
+      "message": "OpenCode returned image data this integration cannot use. Try again."
+    },
+    "invalid_answer": {
+      "message": "OpenCode returned an answer for question {question} that does not match the question. Try again."
+    },
+    "missing_answer": {
+      "message": "OpenCode returned no answer for question {question}. Try again."
+    },
+    "question_refused": {
+      "message": "OpenCode refused to answer question {question}."
+    },
+    "image_references_unsupported": {
+      "message": "OpenCode image generation does not support reference images."
+    },
+    "image_unreadable": {
+      "message": "An image attachment could not be read or is empty."
+    },
+    "image_too_large": {
+      "message": "The image attachments exceed the upload size limit."
+    },
+    "too_many_images": {
+      "message": "OpenCode accepts up to {limit} image attachments per request."
+    },
+    "unsupported_image_type": {
+      "message": "The selected OpenCode model does not support {mime_type} attachments."
+    },
+    "tool_loop_limit": {
+      "message": "OpenCode did not finish its tool calls within {limit} turns."
+    },
+    "conversation_model_unavailable": {
+      "message": "Model {model} is no longer available for this conversation agent with the requested tools and attachments on the {plan} plan. Reconfigure the agent with another model."
+    },
+    "conversation_no_model": {
+      "message": "No OpenCode model on this profile can serve this conversation request. Check the agent's selected tools and the attachments."
+    },
+    "model_absent": {
+      "message": "OpenCode model {model} is not in this profile's model catalog, so {feature} cannot run. Reconfigure the AI Task with an available model, or retry after the model is offered."
+    },
+    "model_incomplete": {
+      "message": "The OpenCode model catalog does not publish enough metadata about model {model} for {feature}. Retry the task after the catalog updates, or reconfigure the AI Task with a model that declares the capability."
+    },
+    "model_capability_unpublished": {
+      "message": "The OpenCode model catalog does not publish {capability} support for model {model}. Retry the task after the catalog updates, or reconfigure the AI Task with a model that declares the capability."
+    },
+    "model_capability_unsupported": {
+      "message": "OpenCode model {model} does not support {capability} for {feature}. Reconfigure the AI Task with a model that does."
+    },
+    "model_incompatible": {
+      "message": "OpenCode model {model} cannot serve {feature} on this profile; its model type, API, output or plan is not compatible. Reconfigure the AI Task with a compatible model."
+    }
+  },
+  "config_subentries": {
+    "conversation": {
+      "entry_type": "Conversation agent",
+      "initiate_flow": {
+        "user": "Add conversation agent",
+        "reconfigure": "Reconfigure conversation agent"
+      },
+      "step": {
+        "init": {
+          "title": "Conversation agent",
+          "description": "Choose the model for this agent. Home Assistant tools stay off unless you select one or more APIs.",
+          "data": {
+            "name": "Name",
+            "model": "Model",
+            "llm_hass_api": "Home Assistant tools",
+            "prompt": "Instructions"
+          },
+          "data_description": {
+            "name": "A name for this conversation agent.",
+            "model": "Only models that advertise conversation support are listed.",
+            "llm_hass_api": "The Home Assistant APIs this agent may call. Nothing selected means no tools.",
+            "prompt": "Optional instructions prepended to each request. Templates are supported."
+          }
+        },
+        "init_partial": {
+          "title": "Conversation agent",
+          "description": "Choose the model for this agent. Home Assistant tools stay off unless you select one or more APIs. Some models omit capability details and are not offered until the catalog reports them.",
+          "data": {
+            "name": "Name",
+            "model": "Model",
+            "llm_hass_api": "Home Assistant tools",
+            "prompt": "Instructions"
+          },
+          "data_description": {
+            "name": "A name for this conversation agent.",
+            "model": "Only models that advertise conversation support are listed.",
+            "llm_hass_api": "The Home Assistant APIs this agent may call. Nothing selected means no tools.",
+            "prompt": "Optional instructions prepended to each request. Templates are supported."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "The OpenCode API profile is not loaded. Fix the profile before adding a conversation agent.",
+        "reconfigure_successful": "The conversation agent was updated.",
+        "unsupported": "This Go profile has conversation disabled. Reconfigure it and confirm the Go coding-use acknowledgment only if your workload qualifies.",
+        "no_models": "This profile's model list has no model that supports conversation. Try again after the catalog changes.",
+        "reauth_required": "OpenCode rejected this profile's API key. Complete the reauthentication prompt, then try again.",
+        "permission": "This key cannot read the model list. Grant Models › Read permission in Console, then try again.",
+        "entitlement": "This key's workspace does not have the subscription the selected plan needs.",
+        "forbidden": "OpenCode refused the model list request for this key. Check the key's scope and the profile's plan.",
+        "budget": "The account's budget or credits are exhausted. Top up or raise the budget in Console.",
+        "rate_limited": "OpenCode is rate limiting this key. Wait a moment and try again.",
+        "cannot_connect": "Could not reach OpenCode. Check your network connection and try again.",
+        "unknown": "Unexpected error loading the model list. Check the Home Assistant log for details.",
+        "invalid_catalog": "This profile's model list could not be read. Try again after the service recovers.",
+        "incomplete_catalog": "This profile's model list does not yet include enough capability details for conversation. Try again after the catalog changes.",
+        "profile_changed": "This profile's key changed while the form was open. Reopen the form to choose a model."
+      },
+      "error": {
+        "model_not_supported": "This model is not offered for conversation on this profile.",
+        "model_capabilities_incomplete": "This profile's model list does not say whether the selected model supports tools. Choose another model or clear the Home Assistant tools.",
+        "tools_not_supported": "This model does not advertise tool use. Choose another model or clear the Home Assistant tools."
+      }
+    },
+    "text_task": {
+      "entry_type": "Text task",
+      "initiate_flow": {
+        "user": "Add text task",
+        "reconfigure": "Reconfigure text task"
+      },
+      "step": {
+        "init": {
+          "title": "Text task",
+          "description": "Choose the model for text and structured data tasks.",
+          "data": {
+            "name": "Name",
+            "model": "Model",
+            "prompt": "Instructions"
+          },
+          "data_description": {
+            "name": "A name for this text task.",
+            "model": "Only models that advertise text task support are listed.",
+            "prompt": "Optional plain-text instructions prepended to each request. Templates are not rendered."
+          }
+        },
+        "init_partial": {
+          "title": "Text task",
+          "description": "Choose the model for text and structured data tasks. Some models omit capability details and are not offered until the catalog reports them.",
+          "data": {
+            "name": "Name",
+            "model": "Model",
+            "prompt": "Instructions"
+          },
+          "data_description": {
+            "name": "A name for this text task.",
+            "model": "Only models that advertise text task support are listed.",
+            "prompt": "Optional plain-text instructions prepended to each request. Templates are not rendered."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "The OpenCode API profile is not loaded. Fix the profile before adding a text task.",
+        "reconfigure_successful": "The text task was updated.",
+        "unsupported": "This Go profile has text tasks disabled. Reconfigure it and confirm the Go coding-use acknowledgment only if your workload qualifies.",
+        "no_models": "This profile's model list has no model that supports text tasks. Try again after the catalog changes.",
+        "reauth_required": "OpenCode rejected this profile's API key. Complete the reauthentication prompt, then try again.",
+        "permission": "This key cannot read the model list. Grant Models › Read permission in Console, then try again.",
+        "entitlement": "This key's workspace does not have the subscription the selected plan needs.",
+        "forbidden": "OpenCode refused the model list request for this key. Check the key's scope and the profile's plan.",
+        "budget": "The account's budget or credits are exhausted. Top up or raise the budget in Console.",
+        "rate_limited": "OpenCode is rate limiting this key. Wait a moment and try again.",
+        "cannot_connect": "Could not reach OpenCode. Check your network connection and try again.",
+        "unknown": "Unexpected error loading the model list. Check the Home Assistant log for details.",
+        "invalid_catalog": "This profile's model list could not be read. Try again after the service recovers.",
+        "incomplete_catalog": "This profile's model list does not yet include enough capability details for text tasks. Try again after the catalog changes.",
+        "profile_changed": "This profile's key changed while the form was open. Reopen the form to choose a model."
+      },
+      "error": {
+        "model_not_supported": "This model is not offered for text tasks on this profile."
+      }
+    },
+    "decision": {
+      "entry_type": "Decision task",
+      "initiate_flow": {
+        "user": "Add decision task",
+        "reconfigure": "Reconfigure decision task"
+      },
+      "step": {
+        "init": {
+          "title": "Decision task",
+          "description": "Choose a native decision model. Decision tasks use the documented decision protocol and do not accept prompts or Home Assistant tools.",
+          "data": {
+            "name": "Name",
+            "model": "Model"
+          },
+          "data_description": {
+            "name": "A name for this decision task.",
+            "model": "Only models that advertise decision support are listed."
+          }
+        },
+        "init_partial": {
+          "title": "Decision task",
+          "description": "Choose a native decision model. Decision tasks use the documented decision protocol and do not accept prompts or Home Assistant tools. Some models omit capability details and are not offered until the catalog reports them.",
+          "data": {
+            "name": "Name",
+            "model": "Model"
+          },
+          "data_description": {
+            "name": "A name for this decision task.",
+            "model": "Only models that advertise decision support are listed."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "The OpenCode API profile is not loaded. Fix the profile before adding a decision task.",
+        "reconfigure_successful": "The decision task was updated.",
+        "unsupported": "This profile's plan does not allow a decision task.",
+        "no_models": "This profile's model list has no model that supports decisions. Try again after the catalog changes.",
+        "reauth_required": "OpenCode rejected this profile's API key. Complete the reauthentication prompt, then try again.",
+        "permission": "This key cannot read the model list. Grant Models › Read permission in Console, then try again.",
+        "entitlement": "This key's workspace does not have the subscription the selected plan needs.",
+        "forbidden": "OpenCode refused the model list request for this key. Check the key's scope and the profile's plan.",
+        "budget": "The account's budget or credits are exhausted. Top up or raise the budget in Console.",
+        "rate_limited": "OpenCode is rate limiting this key. Wait a moment and try again.",
+        "cannot_connect": "Could not reach OpenCode. Check your network connection and try again.",
+        "unknown": "Unexpected error loading the model list. Check the Home Assistant log for details.",
+        "invalid_catalog": "This profile's model list could not be read. Try again after the service recovers.",
+        "incomplete_catalog": "This profile's model list does not yet include enough capability details for decisions. Try again after the catalog changes.",
+        "profile_changed": "This profile's key changed while the form was open. Reopen the form to choose a model."
+      },
+      "error": {
+        "model_not_supported": "This model is not offered for decisions on this profile."
+      }
+    },
+    "image_task": {
+      "entry_type": "Image task",
+      "initiate_flow": {
+        "user": "Add image task",
+        "reconfigure": "Reconfigure image task"
+      },
+      "step": {
+        "init": {
+          "title": "Image task",
+          "description": "Choose an image model. Image tasks are available only on pay-as-you-go profiles and do not accept reference images.",
+          "data": {
+            "name": "Name",
+            "model": "Model"
+          },
+          "data_description": {
+            "name": "A name for this image task.",
+            "model": "Only models that advertise image generation are listed."
+          }
+        },
+        "init_partial": {
+          "title": "Image task",
+          "description": "Choose an image model. Image tasks are available only on pay-as-you-go profiles and do not accept reference images. Some models omit capability details and are not offered until the catalog reports them.",
+          "data": {
+            "name": "Name",
+            "model": "Model"
+          },
+          "data_description": {
+            "name": "A name for this image task.",
+            "model": "Only models that advertise image generation are listed."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "The OpenCode API profile is not loaded. Fix the profile before adding an image task.",
+        "reconfigure_successful": "The image task was updated.",
+        "unsupported": "Image tasks require a Pay as you go profile. Add or select a Pay as you go profile.",
+        "no_models": "This profile's model list has no model that supports image generation. Try again after the catalog changes.",
+        "reauth_required": "OpenCode rejected this profile's API key. Complete the reauthentication prompt, then try again.",
+        "permission": "This key cannot read the model list. Grant Models › Read permission in Console, then try again.",
+        "entitlement": "This key's workspace does not have the subscription the selected plan needs.",
+        "forbidden": "OpenCode refused the model list request for this key. Check the key's scope and the profile's plan.",
+        "budget": "The account's budget or credits are exhausted. Top up or raise the budget in Console.",
+        "rate_limited": "OpenCode is rate limiting this key. Wait a moment and try again.",
+        "cannot_connect": "Could not reach OpenCode. Check your network connection and try again.",
+        "unknown": "Unexpected error loading the model list. Check the Home Assistant log for details.",
+        "invalid_catalog": "This profile's model list could not be read. Try again after the service recovers.",
+        "incomplete_catalog": "This profile's model list does not yet include enough capability details for image generation. Try again after the catalog changes.",
+        "profile_changed": "This profile's key changed while the form was open. Reopen the form to choose a model."
+      },
+      "error": {
+        "model_not_supported": "This model is not offered for image generation on this profile."
+      }
+    }
+  },
+  "selector": {
+    "plan": {
+      "options": {
+        "payg": "Pay as you go",
+        "go": "OpenCode Go (coding plan)"
+      }
+    }
+  }
+}
