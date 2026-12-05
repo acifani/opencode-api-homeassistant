@@ -1,5 +1,6 @@
 """Shared configuration for OpenCode API."""
 
+from datetime import timedelta
 from typing import Final, Literal
 
 DOMAIN: Final = "opencode_api"
@@ -11,6 +12,9 @@ CONF_PROMPT: Final = "prompt"
 PLAN_GO: Final = "go"
 PLAN_PAYG: Final = "payg"
 type Plan = Literal["go", "payg"]
+
+# Usage windows change slowly and the endpoint is auxiliary, so poll gently.
+GO_USAGE_UPDATE_INTERVAL: Final = timedelta(minutes=5)
 
 SUBENTRY_CONVERSATION: Final = "conversation"
 SUBENTRY_TEXT_TASK: Final = "text_task"

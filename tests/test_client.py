@@ -11,6 +11,7 @@ import json
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -20,6 +21,7 @@ import pytest
 from custom_components.opencode_api.client import (
     OPENCODE_SESSION_HEADER,
     USER_AGENT,
+    GoUsageWindow,
     OpenCodeAuthError,
     OpenCodeBudgetError,
     OpenCodeClient,
@@ -516,3 +518,103 @@ def test_unsafe_custom_id_uses_a_reserved_header_namespace(custom_id: str) -> No
     second_header = session.calls[1].kwargs["headers"][OPENCODE_SESSION_HEADER]
     assert re.fullmatch(r"ha-sha256:[0-9a-f]{64}", second_header)
     assert second_header != header
+
+
+GO_USAGE_BODY = {
+    "usage": {
+        "rolling": {
+            "status": "ok",
+            "percent": 30,
+            "resetsAt": "2026-11-21T15:00:00.000Z",
+        },
+        "weekly": {
+            "status": "rate-limited",
+            "percent": 100,
+            "resetsAt": "2026-11-23T00:00:00.000Z",
+        },
+        "monthly": {
+            "status": "ok",
+            "percent": 50,
+            "resetsAt": "2026-12-01T00:00:00.000Z",
+        },
+    }
+}
+
+
+def test_go_usage_parses_windows() -> None:
+    session = RecordingSession(_FakeResponse(body=json.dumps(GO_USAGE_BODY)))
+
+    usage = run(make_client(session, PLAN_GO).async_go_usage())
+
+    assert session.call.method == "GET"
+    assert session.call.url == f"{GO_BASE}/v1/usage"
+    assert session.call.kwargs["headers"]["Authorization"] == f"Bearer {API_KEY}"
+    assert (usage.rolling.status, usage.rolling.percent) == ("ok", 30)
+    assert usage.rolling.resets_at == datetime(2026, 11, 21, 15, tzinfo=UTC)
+    assert usage.weekly.rate_limited
+    assert not usage.monthly.rate_limited
+    assert usage.monthly.percent == 50
+
+
+def test_go_usage_tolerates_missing_and_invalid_fields() -> None:
+    body = {
+        "usage": {
+            "rolling": {"status": "ok", "percent": 5},
+            "weekly": {"status": 3, "percent": 140, "resetsAt": "not a date"},
+            "monthly": {"percent": True, "resetsAt": "2026-12-01T00:00:00"},
+        }
+    }
+    session = RecordingSession(_FakeResponse(body=json.dumps(body)))
+
+    usage = run(make_client(session, PLAN_GO).async_go_usage())
+
+    assert usage.rolling == GoUsageWindow("ok", 5, None)
+    assert usage.weekly == GoUsageWindow(None, None, None)
+    assert usage.monthly == GoUsageWindow(None, None, None)
+
+
+@pytest.mark.parametrize(
+    "body", ["[]", "{}", '{"usage": []}', '{"usage": {}}', "", "not json"]
+)
+def test_go_usage_rejects_malformed_body(body: str) -> None:
+    session = RecordingSession(_FakeResponse(body=body))
+
+    with pytest.raises(OpenCodeResponseError):
+        run(make_client(session, PLAN_GO).async_go_usage())
+
+
+@pytest.mark.parametrize(
+    ("response", "error"),
+    [
+        (_FakeResponse(status=401), OpenCodeAuthError),
+        (
+            _FakeResponse(status=403, body='{"error": {"type": "EntitlementError"}}'),
+            OpenCodeEntitlementError,
+        ),
+        (_FakeResponse(status=403), OpenCodeForbiddenError),
+        (_FakeResponse(status=429), OpenCodeRateLimitError),
+        (_FakeResponse(status=503), OpenCodeOutageError),
+    ],
+)
+def test_go_usage_maps_http_errors(
+    response: _FakeResponse, error: type[OpenCodeError]
+) -> None:
+    session = RecordingSession(response)
+
+    with pytest.raises(error):
+        run(make_client(session, PLAN_GO).async_go_usage())
+
+
+def test_go_usage_maps_connection_errors() -> None:
+    session = RecordingSession(error=aiohttp.ClientConnectionError())
+
+    with pytest.raises(OpenCodeOutageError):
+        run(make_client(session, PLAN_GO).async_go_usage())
+
+
+def test_go_usage_requires_go_plan() -> None:
+    session = RecordingSession()
+
+    with pytest.raises(ValueError, match="OpenCode Go"):
+        run(make_client(session).async_go_usage())
+    assert not session.calls
