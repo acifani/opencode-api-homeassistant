@@ -18,13 +18,4 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - name: Install dependencies
-        run: uv sync --locked --all-groups
-      - name: Ruff
-        run: uv run --no-sync ruff check .
-      - name: Ruff format
-        run: uv run --no-sync ruff format --check .
-      - name: ty
-        run: uv run --no-sync ty check
-      - name: pytest
-        run: uv run --no-sync pytest
+      - run: make -k check

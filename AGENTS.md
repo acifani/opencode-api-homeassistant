@@ -1,5 +1,10 @@
 # Agent instructions
 
+## Verification
+
+- Run `make check` (lint, format check, ty, pytest) before calling a change done; CI runs the same targets.
+- `make help` lists the other targets.
+
 ## Code comments
 
 - A comment or docstring must say something the code cannot: why, an invariant, or an external fact.
