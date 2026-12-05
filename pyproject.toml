@@ -21,9 +21,20 @@ test = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+strict = true
+# respx (pulled in by pytest-homeassistant) imports httpx before Home Assistant
+# calls httpx2.alias_httpx(), so loading it aborts startup with "httpx was already imported".
 addopts = "-p no:respx"
 pythonpath = ["."]
 testpaths = ["tests"]
+# Third-party warnings from Home Assistant core and backoff; drop each once fixed upstream.
+filterwarnings = [
+    "error",
+    "ignore:It is recommended to use web\\.AppKey instances for keys:aiohttp.web_exceptions.NotAppKeyWarning:homeassistant\\.components\\.http\\.server",
+    "ignore:It is recommended to use web\\.RequestKey instances for keys:aiohttp.web_exceptions.NotAppKeyWarning:homeassistant\\.components\\.http\\.(auth|const)",
+    "ignore:Inheritance class HomeAssistantApplication from web\\.Application is discouraged:DeprecationWarning:homeassistant\\.components\\.http\\.server",
+    "ignore:'asyncio\\.iscoroutinefunction' is deprecated:DeprecationWarning:backoff\\._(decorator|async)",
+]
 
 [tool.ruff]
 target-version = "py314"

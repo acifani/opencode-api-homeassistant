@@ -29,9 +29,9 @@ def _placeholders(message: str) -> set[str]:
     return {name for _, name, _, _ in string.Formatter().parse(message) if name}
 
 
-def _used_keys() -> list[tuple[str, str, set[str]]]:
-    """Return (file, key, placeholder names) for each literal translation_key."""
-    used: list[tuple[str, str, set[str]]] = []
+def _used_keys() -> list[tuple[str, int, str, set[str]]]:
+    """Return (file, line, key, placeholder names) for each literal translation_key."""
+    used: list[tuple[str, int, str, set[str]]] = []
     for path in sorted(COMPONENT.glob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not isinstance(node, ast.Call):
@@ -50,19 +50,21 @@ def _used_keys() -> list[tuple[str, str, set[str]]]:
                     for k in given.keys
                     if isinstance(k, ast.Constant) and isinstance(k.value, str)
                 }
-            used.append((path.name, key.value, names))
+            used.append((path.name, node.lineno, key.value, names))
     return used
 
 
 def test_scan_finds_the_runtime_keys() -> None:
-    files = {name for name, _, _ in _used_keys()}
+    files = {name for name, _, _, _ in _used_keys()}
     assert {"chat.py", "conversation.py", "ai_task.py", "decisions.py"} <= files
 
 
 @pytest.mark.parametrize(
     ("name", "key", "names"),
-    _used_keys(),
-    ids=lambda value: value if isinstance(value, str) else "",
+    [
+        pytest.param(name, key, names, id=f"{name}:{line}-{key}")
+        for name, line, key, names in _used_keys()
+    ],
 )
 def test_translation_key_is_defined_with_matching_placeholders(
     name: str, key: str, names: set[str]
