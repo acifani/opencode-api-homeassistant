@@ -5,10 +5,14 @@ OpenCode API connects Home Assistant Assist and AI Tasks to the [OpenCode infere
 <!-- ha-marketplace:exclude-start -->
 ## Install
 
-1. Go to **Settings** > **Marketplace** > **Add from link**, enter `https://github.com/acifani/opencode-api-homeassistant`, and add it.
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=acifani&repository=opencode-api-homeassistant&category=integration)
+
+1. Select the badge above, or go to **Settings** > **Marketplace** > **Add from link**, enter `https://github.com/acifani/opencode-api-homeassistant`, and add it.
 2. Open its Marketplace page and select **Install**.
 3. Restart Home Assistant.
-4. Go to **Settings** > **Devices & services** > **Add integration** and select **OpenCode API**.
+4. Go to **Settings** > **Devices & services** > **Add integration** and select **OpenCode API**, or select this badge:
+
+   [![Open your Home Assistant instance and start setting up OpenCode API.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=opencode_api)
 
 To install manually instead, copy `custom_components/opencode_api` into the `custom_components` folder in your Home Assistant configuration folder, then continue from step 3.
 <!-- ha-marketplace:exclude-end -->
