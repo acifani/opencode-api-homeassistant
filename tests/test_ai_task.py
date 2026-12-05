@@ -23,6 +23,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import llm
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
@@ -1226,6 +1227,7 @@ async def test_decision_task_keeps_entity_when_model_returns(
         subentries=[_subentry(SUBENTRY_DECISION, "Delivery", "decision-model")]
     )
     entity_id = _entity_id(hass, entry, SUBENTRY_DECISION)
+    assert ir.async_get(hass).issues
     details = {
         "task_name": "Check delivery",
         "entity_id": entity_id,
@@ -1268,6 +1270,9 @@ async def test_decision_task_keeps_entity_when_model_returns(
     assert len(posts) == 1
     assert posts[0][2]["model"] == "decision-model"
     assert _entity_id(hass, entry, SUBENTRY_DECISION) == entity_id
+    # The task's fresh read replaces the profile's list, clearing the repair.
+    assert entry.runtime_data.catalog.model_for("decision-model", "decision")
+    assert not ir.async_get(hass).issues
 
 
 async def test_image_task_keeps_entity_when_model_returns(

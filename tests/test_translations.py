@@ -20,21 +20,33 @@ from custom_components.opencode_api.const import DOMAIN
 from custom_components.opencode_api.media import ImageInputError
 
 COMPONENT = Path(__file__).parent.parent / "custom_components" / DOMAIN
-EXCEPTIONS: dict[str, dict[str, str]] = json.loads(
+TRANSLATIONS: dict[str, dict[str, dict[str, str]]] = json.loads(
     (COMPONENT / "translations" / "en.json").read_text(encoding="utf-8")
-)["exceptions"]
+)
+EXCEPTIONS = TRANSLATIONS["exceptions"]
+ISSUES = TRANSLATIONS["issues"]
 
 
 def _placeholders(message: str) -> set[str]:
     return {name for _, name, _, _ in string.Formatter().parse(message) if name}
 
 
-def _used_keys() -> list[tuple[str, int, str, set[str]]]:
-    """Return (file, line, key, placeholder names) for each literal translation_key."""
+def _is_issue(call: ast.Call) -> bool:
+    func = call.func
+    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+    return name == "async_create_issue"
+
+
+def _used_keys(*, issues: bool = False) -> list[tuple[str, int, str, set[str]]]:
+    """Return (file, line, key, placeholder names) for each literal translation_key.
+
+    Repair issue keys are returned only when issues is true; exception keys only
+    when it is false.
+    """
     used: list[tuple[str, int, str, set[str]]] = []
     for path in sorted(COMPONENT.glob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if not isinstance(node, ast.Call):
+            if not isinstance(node, ast.Call) or _is_issue(node) is not issues:
                 continue
             keywords = {kw.arg: kw.value for kw in node.keywords}
             key = keywords.get("translation_key")
@@ -73,6 +85,23 @@ def test_translation_key_is_defined_with_matching_placeholders(
         pytest.skip("setup keys are resolved dynamically")
     assert key in EXCEPTIONS, f"{name} uses undefined translation key {key!r}"
     assert _placeholders(EXCEPTIONS[key]["message"]) == names
+
+
+@pytest.mark.parametrize(
+    ("key", "names"),
+    [
+        pytest.param(key, names, id=f"{name}:{line}-{key}")
+        for name, line, key, names in _used_keys(issues=True)
+    ],
+)
+def test_issue_key_is_defined_with_matching_placeholders(
+    key: str, names: set[str]
+) -> None:
+    assert key in ISSUES, f"undefined issue translation key {key!r}"
+    used = _placeholders(ISSUES[key]["title"]) | _placeholders(
+        ISSUES[key]["description"]
+    )
+    assert used == names
 
 
 @pytest.mark.parametrize("key", sorted(set(_PROVIDER_ERROR_KEYS.values())))

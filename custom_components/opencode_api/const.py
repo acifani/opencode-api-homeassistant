@@ -13,6 +13,14 @@ type Plan = Literal["go", "payg"]
 
 # Usage windows change slowly and the endpoint is auxiliary, so poll gently.
 GO_USAGE_UPDATE_INTERVAL: Final = timedelta(minutes=5)
+# The model list changes rarely; refreshing it lets repairs notice a model that
+# OpenCode stopped listing without waiting for a reload.
+CATALOG_UPDATE_INTERVAL: Final = timedelta(hours=6)
+
+MODELS_PAGE_URLS: Final[dict[str, str]] = {
+    PLAN_PAYG: "https://opencode.ai/console/models",
+    PLAN_GO: "https://opencode.ai/console/go#models",
+}
 
 SUBENTRY_CONVERSATION: Final = "conversation"
 SUBENTRY_TEXT_TASK: Final = "text_task"

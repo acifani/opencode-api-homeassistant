@@ -45,13 +45,14 @@ from homeassistant.helpers.selector import (
 )
 
 from . import RuntimeData, async_load_profile
-from .catalog import Catalog, ModelStatus
+from .catalog import Catalog, ModelRecord, ModelStatus
 from .client import OpenCodeAuthError, OpenCodeClient, OpenCodeError
 from .const import (
     CONF_GO_CHAT_ACK,
     CONF_PLAN,
     CONF_PROMPT,
     DOMAIN,
+    MODELS_PAGE_URLS,
     PLAN_GO,
     PLAN_PAYG,
     SUBENTRY_CONVERSATION,
@@ -171,8 +172,21 @@ def _api_ids(value: Any) -> list[str]:
     return []
 
 
-def _model_options(records: tuple[Any, ...]) -> list[SelectOptionDict]:
-    return [SelectOptionDict(value=record.id, label=record.name) for record in records]
+# The Console docs don't define model statuses, so only known ones are shown.
+_LABELED_STATUSES = frozenset({"beta"})
+
+
+def _model_label(record: ModelRecord) -> str:
+    if record.status in _LABELED_STATUSES:
+        return f"{record.name} ({record.status})"
+    return record.name
+
+
+def _model_options(records: tuple[ModelRecord, ...]) -> list[SelectOptionDict]:
+    return [
+        SelectOptionDict(value=record.id, label=_model_label(record))
+        for record in records
+    ]
 
 
 class OpenCodeApiConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -349,7 +363,7 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
     def _schema(
         self,
         existing: Mapping[str, Any],
-        records: tuple[Any, ...],
+        records: tuple[ModelRecord, ...],
     ) -> probatio.Schema:
         subentry_type = self._subentry_type
         schema: dict[Any, Any] = {}
@@ -522,4 +536,7 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
             step_id="init_partial" if incomplete else "init",
             data_schema=self._schema(existing, records),
             errors=errors or None,
+            description_placeholders={
+                "models_url": MODELS_PAGE_URLS[entry_data[CONF_PLAN]]
+            },
         )

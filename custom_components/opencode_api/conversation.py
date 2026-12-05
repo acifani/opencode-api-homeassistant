@@ -115,7 +115,7 @@ class OpenCodeConversationEntity(conversation.ConversationEntity):
         """Return a model record the catalog still advertises for this turn.
 
         A subentry records the model chosen in the config flow. The catalog is
-        fetched at setup, and capabilities are checked on every turn because
+        refreshed periodically, and capabilities are checked on every turn because
         tools are opt in and a user can attach an image later. The returned
         record also carries the image media types the model accepts.
         """

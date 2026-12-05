@@ -1,4 +1,5 @@
 from dataclasses import dataclass, replace
+from functools import partial
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY, Platform
@@ -21,7 +22,8 @@ from .const import (
     Plan,
     enabled_subentry_types,
 )
-from .coordinator import GoUsageCoordinator
+from .coordinator import CatalogCoordinator, GoUsageCoordinator
+from .model_issues import async_remove_model_issues, async_update_model_issues
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # Every platform is always forwarded; the usage platforms add no entities
@@ -37,10 +39,18 @@ PLATFORMS = (
 @dataclass(frozen=True, slots=True)
 class RuntimeData:
     client: OpenCodeClient
-    catalog: Catalog
+    initial_catalog: Catalog
     plan: Plan
     subentry_types: tuple[str, ...]
     go_usage: GoUsageCoordinator | None = None
+    catalog_coordinator: CatalogCoordinator | None = None
+
+    @property
+    def catalog(self) -> Catalog:
+        """Return the newest model list this profile has fetched."""
+        if self.catalog_coordinator is None:
+            return self.initial_catalog
+        return self.catalog_coordinator.data
 
 
 type OpenCodeConfigEntry = ConfigEntry[RuntimeData]
@@ -54,7 +64,7 @@ async def async_load_profile(
     catalog = Catalog.from_response(await client.async_models(), plan=plan)
     return RuntimeData(
         client=client,
-        catalog=catalog,
+        initial_catalog=catalog,
         plan=plan,
         subentry_types=enabled_subentry_types(plan, go_chat_ack=go_chat_ack),
     )
@@ -99,6 +109,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenCodeConfigEntry) -> 
             translation_domain=DOMAIN, translation_key="invalid_catalog"
         ) from err
 
+    runtime = entry.runtime_data
+    catalog_coordinator = CatalogCoordinator(
+        hass, entry, runtime.client, runtime.plan, runtime.initial_catalog
+    )
+    entry.runtime_data = replace(runtime, catalog_coordinator=catalog_coordinator)
+
     if entry.runtime_data.plan == PLAN_GO:
         # Usage is auxiliary: a transient failure leaves its entities
         # unavailable but must not keep the AI platforms from loading. The key
@@ -110,6 +126,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenCodeConfigEntry) -> 
             raise coordinator.last_exception
         entry.runtime_data = replace(entry.runtime_data, go_usage=coordinator)
 
+    # The listener also starts the coordinator's refresh schedule, which runs
+    # only while something listens.
+    update_issues = partial(async_update_model_issues, hass, entry)
+    entry.async_on_unload(catalog_coordinator.async_add_listener(update_issues))
+    update_issues()
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
 
@@ -117,6 +139,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenCodeConfigEntry) -> 
 async def _async_reload_entry(hass: HomeAssistant, entry: OpenCodeConfigEntry) -> None:
     """Apply profile and subentry edits."""
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: OpenCodeConfigEntry) -> None:
+    async_remove_model_issues(hass, entry)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: OpenCodeConfigEntry) -> None:
