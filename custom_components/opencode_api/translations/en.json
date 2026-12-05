@@ -12,7 +12,7 @@
         },
         "data_description": {
           "name": "A name for this profile. Use a different name for each Console key.",
-          "api_key": "Use a Console API key with Models › Request permission, which includes Read. Home Assistant stores the key and sends it only to opencode.ai.",
+          "api_key": "Use a Console API key with Models › Request permission (it also covers listing models). Home Assistant stores the key and sends it only to opencode.ai.",
           "plan": "Pay as you go spends Console credits. Go uses your coding plan's limits.",
           "go_chat_ack": "I understand that OpenCode Go is designed for coding agents and that my Home Assistant chat and text use may be outside its intended use."
         }
@@ -27,7 +27,7 @@
         },
         "data_description": {
           "name": "A name for this profile. Use a different name for each Console key.",
-          "api_key": "Use a Console API key with Models › Request permission, which includes Read. Leave blank to keep the current key.",
+          "api_key": "Use a Console API key with Models › Request permission (it also covers listing models). Leave blank to keep the current key.",
           "go_chat_ack": "I understand that OpenCode Go is designed for coding agents and that my Home Assistant chat and text use may be outside its intended use."
         }
       },
@@ -38,13 +38,13 @@
           "api_key": "API key"
         },
         "data_description": {
-          "api_key": "Use a Console API key with Models › Request permission, which includes Read."
+          "api_key": "Use a Console API key with Models › Request permission (it also covers listing models)."
         }
       }
     },
     "error": {
       "invalid_api_key": "OpenCode rejected this API key. Check that it is current.",
-      "permission": "This key cannot read the model list. Grant Models › Request in Console to list models and run requests.",
+      "permission": "This key lacks permission. Give it Models › Request in Console.",
       "entitlement": "This key's workspace does not have the subscription the selected plan needs.",
       "forbidden": "OpenCode refused the request for this key. Check the key's scope and the selected plan.",
       "budget": "The account's budget or credits are exhausted. Top up or raise the budget in Console.",
@@ -65,7 +65,7 @@
       "message": "OpenCode rejected the API key. Replace it with a current key."
     },
     "permission": {
-      "message": "This key lacks a Console permission this request needs. Check the key's Models permissions in Console."
+      "message": "This key lacks a Console permission this request needs. Give the key Models › Request permission in Console."
     },
     "entitlement": {
       "message": "This key's workspace does not have the subscription the selected plan needs."
@@ -169,8 +169,8 @@
           "data_description": {
             "name": "A name for this conversation agent.",
             "model": "Only models that advertise conversation support are listed.",
-            "llm_hass_api": "The Home Assistant APIs this agent may call. Nothing selected means no tools.",
-            "prompt": "Optional instructions prepended to each request. Templates are supported."
+            "llm_hass_api": "Device control: query and control the entities exposed to voice assistants. Home Assistant: manage Home Assistant itself, such as automations and integrations; not limited to exposed entities, and for administrators only. Nothing selected means no tools.",
+            "prompt": "Instructions for this agent. Leave empty to use Home Assistant's default. Templates are supported."
           }
         },
         "init_partial": {
@@ -185,8 +185,8 @@
           "data_description": {
             "name": "A name for this conversation agent.",
             "model": "Only models that advertise conversation support are listed.",
-            "llm_hass_api": "The Home Assistant APIs this agent may call. Nothing selected means no tools.",
-            "prompt": "Optional instructions prepended to each request. Templates are supported."
+            "llm_hass_api": "Device control: query and control the entities exposed to voice assistants. Home Assistant: manage Home Assistant itself, such as automations and integrations; not limited to exposed entities, and for administrators only. Nothing selected means no tools.",
+            "prompt": "Instructions for this agent. Leave empty to use Home Assistant's default. Templates are supported."
           }
         }
       },
@@ -196,7 +196,7 @@
         "unsupported": "This Go profile has conversation disabled. Reconfigure it and confirm the Go coding-use acknowledgment only if your workload qualifies.",
         "no_models": "This profile's model list has no model that supports conversation. Try again after the catalog changes.",
         "reauth_required": "OpenCode rejected this profile's API key. Complete the reauthentication prompt, then try again.",
-        "permission": "This key cannot read the model list. Grant Models › Read permission in Console, then try again.",
+        "permission": "This key lacks permission. Give it Models › Request in Console, then try again.",
         "entitlement": "This key's workspace does not have the subscription the selected plan needs.",
         "forbidden": "OpenCode refused the model list request for this key. Check the key's scope and the profile's plan.",
         "budget": "The account's budget or credits are exhausted. Top up or raise the budget in Console.",
@@ -255,7 +255,7 @@
         "unsupported": "This Go profile has text tasks disabled. Reconfigure it and confirm the Go coding-use acknowledgment only if your workload qualifies.",
         "no_models": "This profile's model list has no model that supports text tasks. Try again after the catalog changes.",
         "reauth_required": "OpenCode rejected this profile's API key. Complete the reauthentication prompt, then try again.",
-        "permission": "This key cannot read the model list. Grant Models › Read permission in Console, then try again.",
+        "permission": "This key lacks permission. Give it Models › Request in Console, then try again.",
         "entitlement": "This key's workspace does not have the subscription the selected plan needs.",
         "forbidden": "OpenCode refused the model list request for this key. Check the key's scope and the profile's plan.",
         "budget": "The account's budget or credits are exhausted. Top up or raise the budget in Console.",
@@ -308,7 +308,7 @@
         "unsupported": "This profile's plan does not allow a decision task.",
         "no_models": "This profile's model list has no model that supports decisions. Try again after the catalog changes.",
         "reauth_required": "OpenCode rejected this profile's API key. Complete the reauthentication prompt, then try again.",
-        "permission": "This key cannot read the model list. Grant Models › Read permission in Console, then try again.",
+        "permission": "This key lacks permission. Give it Models › Request in Console, then try again.",
         "entitlement": "This key's workspace does not have the subscription the selected plan needs.",
         "forbidden": "OpenCode refused the model list request for this key. Check the key's scope and the profile's plan.",
         "budget": "The account's budget or credits are exhausted. Top up or raise the budget in Console.",
@@ -361,7 +361,7 @@
         "unsupported": "Image tasks require a Pay as you go profile. Add or select a Pay as you go profile.",
         "no_models": "This profile's model list has no model that supports image generation. Try again after the catalog changes.",
         "reauth_required": "OpenCode rejected this profile's API key. Complete the reauthentication prompt, then try again.",
-        "permission": "This key cannot read the model list. Grant Models › Read permission in Console, then try again.",
+        "permission": "This key lacks permission. Give it Models › Request in Console, then try again.",
         "entitlement": "This key's workspace does not have the subscription the selected plan needs.",
         "forbidden": "OpenCode refused the model list request for this key. Check the key's scope and the profile's plan.",
         "budget": "The account's budget or credits are exhausted. Top up or raise the budget in Console.",

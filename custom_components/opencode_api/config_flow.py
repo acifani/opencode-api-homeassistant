@@ -399,7 +399,10 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
                 )
             )
         if subentry_type in _PROMPT_SUBENTRIES:
-            prompt = existing.get(CONF_PROMPT)
+            if subentry_type == SUBENTRY_CONVERSATION:
+                prompt = existing.get(CONF_PROMPT, llm.DEFAULT_INSTRUCTIONS_PROMPT)
+            else:
+                prompt = existing.get(CONF_PROMPT)
             schema[
                 probatio.Optional(
                     CONF_PROMPT,

@@ -33,7 +33,7 @@ Add a subentry for each agent or task you want to use.
 You need:
 
 - Home Assistant 2026.12.0 or later.
-- An [OpenCode Console](https://opencode.ai/console) API key with permission to list and request models for your selected plan.
+- An [OpenCode Console](https://opencode.ai/console) API key with **Models** › **Request** permission (it also covers listing models).
 - Internet access from Home Assistant to `https://opencode.ai`.
 
 ## Configure a profile
@@ -73,7 +73,7 @@ Prompts, supported attachments, and enabled tool results are sent to OpenCode. G
 | Symptom | What to do |
 | --- | --- |
 | Invalid API key | Create a current key in the Console and reconfigure the profile. |
-| Permission error | Use a key with **Models** > **Request** access. |
+| Permission error | Give the key **Models** › **Request** permission. |
 | Plan does not cover this request | Check that the key's workspace has the selected plan. |
 | Budget or credits exhausted | Add credit or raise the budget in the Console. |
 | Rate limit reached | Wait and retry. On Go, you can also enable Extra Usage in the Console. |
