@@ -26,6 +26,7 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_API_KEY, CONF_LLM_HASS_API, CONF_MODEL
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from homeassistant.helpers import llm
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.json import json_bytes
 from homeassistant.helpers.selector import (
@@ -730,6 +731,56 @@ async def test_prompt_forms_match_their_rendering_behavior(
         schema = flow["data_schema"]
         assert schema is not None
         assert isinstance(schema.schema[CONF_PROMPT], expected_selector)
+
+
+def _prompt_suggestion(flow: Any) -> Any:
+    schema = flow["data_schema"]
+    assert schema is not None
+    marker = next(key for key in schema.schema if key == CONF_PROMPT)
+    return (marker.description or {}).get("suggested_value")
+
+
+async def test_new_conversation_suggests_default_instructions(
+    hass: HomeAssistant, mock_provider_http: Any
+) -> None:
+    entry = _entry()
+    await _setup(hass, entry)
+    flow = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_CONVERSATION), context={"source": SOURCE_USER}
+    )
+    assert _prompt_suggestion(flow) == llm.DEFAULT_INSTRUCTIONS_PROMPT
+    flow = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_TEXT_TASK), context={"source": SOURCE_USER}
+    )
+    assert _prompt_suggestion(flow) is None
+
+
+@pytest.mark.parametrize(
+    ("stored", "expected"),
+    [
+        ({"prompt": "Be brief."}, "Be brief."),
+        ({}, llm.DEFAULT_INSTRUCTIONS_PROMPT),
+    ],
+)
+async def test_reconfigure_conversation_instructions_suggestion(
+    hass: HomeAssistant,
+    mock_provider_http: Any,
+    stored: dict[str, str],
+    expected: str,
+) -> None:
+    entry = _entry()
+    await _setup(hass, entry)
+    flow = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, SUBENTRY_CONVERSATION), context={"source": SOURCE_USER}
+    )
+    created = await hass.config_entries.subentries.async_configure(
+        flow["flow_id"], {"model": CHAT_MODEL_ID, **stored}
+    )
+    assert created["type"] is FlowResultType.CREATE_ENTRY
+    subentry_id = next(iter(entry.subentries))
+    assert entry.subentries[subentry_id].data.get("prompt") == stored.get("prompt")
+    reconfigure = await entry.start_subentry_reconfigure_flow(hass, subentry_id)
+    assert _prompt_suggestion(reconfigure) == expected
 
 
 async def test_subentry_flows_create_repeatable_entities(
