@@ -10,6 +10,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
+import probatio
 import pytest
 
 from custom_components.opencode_api.const import PLAN_PAYG
@@ -97,8 +98,8 @@ def form_input(schema: Any, values: Mapping[str, Any] | None = None) -> dict[str
     """Fill a flow form from the values given, using conservative defaults.
 
     Flow forms in this integration differ by step and plan, so tests supply
-    only the fields they care about. Extra fields would be rejected by
-    voluptuous, so every submitted key comes from the schema itself.
+    only the fields they care about. Every submitted key comes from the
+    schema because probatio rejects keys the schema does not declare.
     """
     supplied = dict(values or {})
     result: dict[str, Any] = {}
@@ -120,11 +121,7 @@ def form_input(schema: Any, values: Mapping[str, Any] | None = None) -> dict[str
 
 
 def _is_undefined(value: Any) -> bool:
-    """Recognize the sentinel from both voluptuous and HA's probatio shim."""
-    return type(value).__name__ in {"Undefined", "undefined"} or repr(value) in {
-        "...",
-        "<undefined>",
-    }
+    return value is probatio.UNDEFINED
 
 
 def _default_for(name: str) -> Any:
@@ -142,12 +139,10 @@ def _default_for(name: str) -> Any:
 
 
 def post_calls(mock_client: Any) -> list[tuple[str, Any, Any, Any]]:
-    """Return only POST calls recorded by the aiohttp mocker."""
     return [call for call in mock_client.mock_calls if str(call[0]).lower() == "post"]
 
 
 def get_calls(mock_client: Any) -> list[tuple[str, Any, Any, Any]]:
-    """Return only GET calls recorded by the aiohttp mocker."""
     return [call for call in mock_client.mock_calls if str(call[0]).lower() == "get"]
 
 

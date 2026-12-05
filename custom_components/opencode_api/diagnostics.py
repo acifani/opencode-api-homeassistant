@@ -1,5 +1,3 @@
-"""Diagnostics support for OpenCode API."""
-
 from dataclasses import asdict
 from typing import Any
 
@@ -19,7 +17,6 @@ TO_REDACT = {CONF_API_KEY, CONF_PROMPT}
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: OpenCodeConfigEntry
 ) -> dict[str, Any]:
-    """Return diagnostics for a config entry."""
     runtime = entry.runtime_data
     catalog = runtime.catalog
     return {

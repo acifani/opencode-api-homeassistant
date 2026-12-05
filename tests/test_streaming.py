@@ -31,7 +31,6 @@ def chunk(
     delta: dict[str, Any] | None = None,
     finish_reason: str | None = None,
 ) -> dict[str, Any]:
-    """One streamed completion chunk."""
     return {
         "id": "chatcmpl-1",
         "object": "chat.completion.chunk",
@@ -148,9 +147,6 @@ async def _stream(
         )
     ]
     return chunks, session
-
-
-# Client
 
 
 async def test_text_stream_yields_each_chunk_and_sends_hardened_request() -> None:
@@ -343,8 +339,6 @@ async def test_json_fallback_with_invalid_body_is_a_response_error() -> None:
         await _stream(response)
 
 
-# Delta assembly
-
 TOOLS = [
     Tool("set_light", "Set brightness", {"type": "object"}),
     Tool("get_state", "State", {"type": "object"}),
@@ -501,7 +495,6 @@ async def test_empty_arguments_mean_a_tool_call_without_parameters() -> None:
 
 
 async def test_stream_without_finish_reason_keeps_its_text() -> None:
-    """A stream may end without a finish reason; its text is still the reply."""
     deltas = await _run(text_chunk("Hel"), text_chunk("lo"))
 
     assert deltas == [{"role": "assistant"}, {"content": "Hel"}, {"content": "lo"}]

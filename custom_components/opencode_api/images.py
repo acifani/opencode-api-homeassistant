@@ -48,7 +48,6 @@ def _build_payload(model_id: str, task: ai_task.GenImageTask) -> dict[str, Any]:
 
 
 def _first_image(response: Any) -> Mapping[str, Any]:
-    """Return the first generated image from a provider response."""
     if not isinstance(response, Mapping):
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="invalid_response"
@@ -90,7 +89,6 @@ def _decode_image(image: Mapping[str, Any]) -> bytes:
 
 
 def _mime_type(raw: bytes) -> str:
-    """Identify the image format from its signature."""
     if raw.startswith(_PNG_SIGNATURE):
         return "image/png"
     if raw.startswith(b"\xff\xd8\xff"):
@@ -103,7 +101,6 @@ def _mime_type(raw: bytes) -> str:
 
 
 def _png_dimensions(raw: bytes) -> tuple[int | None, int | None]:
-    """Read width and height from a PNG header, when present."""
     if not raw.startswith(_PNG_SIGNATURE) or len(raw) < 24:
         return None, None
     return (

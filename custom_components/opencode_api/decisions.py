@@ -52,7 +52,6 @@ class _DecisionsClient(Protocol):
 def _format_question(
     question_id: str, question: ai_task.EvaluationQuestion
 ) -> dict[str, Any]:
-    """Convert one typed evaluation question to the Decisions format."""
     if question["type"] == "noul":
         return {
             "type": "predicate",

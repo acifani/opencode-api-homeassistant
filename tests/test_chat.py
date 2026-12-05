@@ -1,5 +1,3 @@
-"""Behavior tests for the OpenCode API Chat Completions adapter."""
-
 from __future__ import annotations
 
 import asyncio

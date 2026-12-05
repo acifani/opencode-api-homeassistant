@@ -48,7 +48,6 @@ class OpenCodeConversationEntity(conversation.ConversationEntity):
     _attr_name = None
 
     def __init__(self, entry: OpenCodeConfigEntry, subentry: ConfigSubentry) -> None:
-        """Bind the entity to its profile and conversation subentry."""
         self.entry = entry
         self.subentry = subentry
         self._attr_unique_id = subentry.subentry_id
@@ -78,7 +77,6 @@ class OpenCodeConversationEntity(conversation.ConversationEntity):
         user_input: conversation.ConversationInput,
         chat_log: conversation.ChatLog,
     ) -> conversation.ConversationResult:
-        """Answer one user turn with the configured model."""
         options = self.subentry.data
 
         record = self._resolve_model(chat_log)
@@ -100,7 +98,6 @@ class OpenCodeConversationEntity(conversation.ConversationEntity):
     async def _async_handle_chat_log(
         self, chat_log: conversation.ChatLog, record: ModelRecord
     ) -> None:
-        """Run completion turns until HA has no tool call left to answer."""
         await async_run_chat_log(
             self.entry,
             chat_log,

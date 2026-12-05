@@ -51,7 +51,6 @@ _MAX_TOOL_CALLS = 64
 _UNSUPPORTED_SCHEMA_KEYS = frozenset({"oneOf", "anyOf", "allOf", "enum", "not"})
 
 
-# Translation key per OpenCodeError.kind; unlisted kinds use "invalid_response".
 _PROVIDER_ERROR_KEYS = {
     "auth": "invalid_api_key",
     "permission": "permission",
@@ -88,9 +87,7 @@ class ChatCompletionsClient(Protocol):
 
     def async_stream_request(
         self, path: str, payload: Mapping[str, Any], *, session_id: str
-    ) -> AsyncGenerator[Any]:
-        """Stream a Chat Completions request for a Console session."""
-        ...
+    ) -> AsyncGenerator[Any]: ...
 
 
 def _dump(value: Any, custom_serializer: Callable[[Any], Any] | None) -> str:
@@ -402,7 +399,6 @@ class _PartialToolCall:
 def _add_tool_call_fragments(
     partials: dict[int, _PartialToolCall], fragments: Any
 ) -> None:
-    """Merge streamed tool call fragments into per-index partial calls."""
     if not isinstance(fragments, list):
         raise _InvalidChatCompletion("OpenCode returned invalid tool calls")
     for fragment in fragments:

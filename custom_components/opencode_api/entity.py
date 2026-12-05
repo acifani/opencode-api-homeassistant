@@ -20,7 +20,6 @@ class GoUsageEntity(CoordinatorEntity[GoUsageCoordinator]):
     _attr_has_entity_name = True
 
     def __init__(self, entry: OpenCodeConfigEntry, key: str) -> None:
-        """Bind the entity to the profile's usage coordinator."""
         assert entry.runtime_data.go_usage is not None
         super().__init__(entry.runtime_data.go_usage)
         self._attr_translation_key = key

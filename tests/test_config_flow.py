@@ -104,11 +104,6 @@ def _get_count(mock_client: Any, url: str) -> int:
     return sum(1 for call in get_calls(mock_client) if str(call[1]) == url)
 
 
-# ---------------------------------------------------------------------------
-# Setup lifecycle: plan separation, subentries, no billing request.
-# ---------------------------------------------------------------------------
-
-
 async def test_payg_setup_uses_payg_endpoint_without_posting(
     hass: HomeAssistant, mock_provider_http: Any
 ) -> None:
@@ -229,11 +224,6 @@ async def test_update_and_reload_rebuild_profile_without_posting(
     assert post_calls(mock_provider_http) == []
 
 
-# ---------------------------------------------------------------------------
-# Config flow: user setup, error distinctions, reauth, subentries.
-# ---------------------------------------------------------------------------
-
-
 async def test_user_flow_creates_payg_profile(
     hass: HomeAssistant, mock_provider_http: Any, submit_form: Any
 ) -> None:
@@ -264,7 +254,6 @@ async def test_user_flow_creates_payg_profile(
 async def test_blank_profile_name_uses_product_display_name(
     hass: HomeAssistant, mock_provider_http: Any, submit_form: Any
 ) -> None:
-    """The default profile title follows the product display rename."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
@@ -822,11 +811,6 @@ async def test_subentry_flows_create_repeatable_entities(
     assert post_calls(mock_provider_http) == []
 
 
-# ---------------------------------------------------------------------------
-# Model picker: fresh keyed snapshot, failure distinctions, and recovery.
-# ---------------------------------------------------------------------------
-
-
 class _ModelList:
     """A swappable keyed model list answering both plan endpoints."""
 
@@ -979,7 +963,6 @@ async def test_picker_offers_only_models_for_its_task(
     kind: str,
     expected: set[str],
 ) -> None:
-    """Each picker filters the fresh catalog to its own task."""
     entry = _entry(plan=PLAN_PAYG)
     await _setup(hass, entry)
 
@@ -995,7 +978,6 @@ async def test_picker_offers_only_models_for_its_task(
 async def test_go_picker_uses_the_go_catalog(
     hass: HomeAssistant, aioclient_mock: Any, model_list: _ModelList
 ) -> None:
-    """A Go profile refreshes the Go endpoint, never the pay-as-you-go one."""
     entry = _entry(plan=PLAN_GO, go_chat_ack=True)
     await _setup(hass, entry)
 
@@ -1108,7 +1090,6 @@ async def test_picker_distinguishes_refresh_failures(
 async def test_picker_auth_failure_starts_reauth(
     hass: HomeAssistant, aioclient_mock: Any, model_list: _ModelList
 ) -> None:
-    """A rejected key aborts the form and starts reauthentication."""
     model_list.set(_payload(_chat(CHAT_MODEL_ID)))
     entry = _entry(plan=PLAN_PAYG)
     await _setup(hass, entry)
@@ -1134,7 +1115,6 @@ async def test_picker_mixed_catalog_offers_eligible_models_and_notes_partial_met
     model_list: _ModelList,
     submit_subentry_form: Any,
 ) -> None:
-    """Healthy rows stay selectable while the form flags partial metadata."""
     model_list.set(_payload(_chat(CHAT_MODEL_ID)))
     entry = _entry(plan=PLAN_PAYG)
     await _setup(hass, entry)

@@ -77,7 +77,6 @@ class GoUsageSensor(GoUsageEntity, SensorEntity):
     def __init__(
         self, entry: OpenCodeConfigEntry, description: GoUsageSensorDescription
     ) -> None:
-        """Create the sensor from its description."""
         super().__init__(entry, description.key)
         self.entity_description = description
         self._value_fn = description.value_fn

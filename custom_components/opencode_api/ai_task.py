@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, override
 
 import probatio
 from homeassistant.components import ai_task, conversation
+from homeassistant.const import CONF_MODEL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -48,9 +49,6 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigSubentry
 
     from . import RuntimeData
-
-# Config flow writes these keys into each subentry's data.
-CONF_MODEL = "model"
 
 PARALLEL_UPDATES = 0
 
@@ -83,7 +81,6 @@ class OpenCodeAITaskEntity(ai_task.AITaskEntity):
         subentry: ConfigSubentry,
         model_id: str,
     ) -> None:
-        """Bind the entity to the configured model of one subentry."""
         self.entry = entry
         self.subentry = subentry
         self.model_id = model_id
@@ -98,7 +95,6 @@ class OpenCodeAITaskEntity(ai_task.AITaskEntity):
 
     @property
     def _prompt(self) -> str | None:
-        """Return the subentry's optional system prompt."""
         prompt = self.subentry.data.get(CONF_PROMPT)
         return prompt if isinstance(prompt, str) and prompt.strip() else None
 
@@ -150,7 +146,6 @@ class OpenCodeAITaskEntity(ai_task.AITaskEntity):
         feature: str,
         requirements: dict[str, bool],
     ) -> HomeAssistantError:
-        """Explain why the configured model cannot run this task."""
         placeholders = {
             "model": self.model_id,
             "feature": _FEATURE_LABELS[feature],
@@ -196,7 +191,7 @@ class OpenCodeTextTaskEntity(OpenCodeAITaskEntity):
         model_id: str,
         record: ModelRecord | None,
     ) -> None:
-        """Enable only the capabilities the selected model advertises."""
+        """Allow attachments unless the verified model accepts no supported image type."""
         super().__init__(entry, subentry, model_id)
         features = ai_task.AITaskEntityFeature.GENERATE_DATA
         # An unverified model still accepts attachments so the task can verify
@@ -311,7 +306,7 @@ class OpenCodeEvaluationEntity(OpenCodeAITaskEntity):
         model_id: str,
         record: ModelRecord | None,
     ) -> None:
-        """Enable attachments only when the decision model accepts images."""
+        """Allow attachments unless the verified model accepts no supported image type."""
         super().__init__(entry, subentry, model_id)
         features = ai_task.AITaskEntityFeature.EVALUATE
         if record is None or record.image_input_mime_types:

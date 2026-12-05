@@ -1,8 +1,8 @@
 """Real Home Assistant AI Task actions for OpenCode API.
 
-Every test drives a HA 2026.12 ``ai_task`` service through a real config entry
-and its real entity. The provider is an aiohttp transport mock, so setup and
-inference never leave the test process.
+Tests run against a real config entry and its real AI Task entity, through the
+``ai_task`` services or ``ai_task.async_generate_data``. The provider is an
+aiohttp transport mock, so setup and inference never leave the test process.
 """
 
 from __future__ import annotations
@@ -136,7 +136,6 @@ def _posts(aioclient_mock: AiohttpClientMocker, url: str) -> list[tuple[Any, ...
 
 
 def _session_header(call: tuple[Any, ...]) -> str | None:
-    """Read the Go session header from one recorded POST."""
     headers = call[3]
     return headers.get(SESSION_HEADER) if headers else None
 
@@ -282,7 +281,7 @@ def _tool_chunk(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 class _RecordingTool(llm.Tool):
-    """A test-only HA tool the Go task can call inside one turn."""
+    """A test-only HA tool that records each call the model makes to it."""
 
     name = "record_note"
     description = "Record a short note."
@@ -302,8 +301,6 @@ class _RecordingTool(llm.Tool):
 
 
 class _ToolAPI(llm.API):
-    """Expose the recording tool to one AI Task call."""
-
     def __init__(self, hass: HomeAssistant, calls: list[dict[str, Any]]) -> None:
         super().__init__(
             hass=hass,
@@ -669,7 +666,6 @@ async def test_text_task_maps_invalid_provider_completion(
     aioclient_mock: AiohttpClientMocker,
     setup_profile: Callable[..., Any],
 ) -> None:
-    """A malformed provider completion becomes a readable HA error."""
     entry = await setup_profile(
         subentries=[_subentry(SUBENTRY_TEXT_TASK, "Writer", "chat-model")]
     )
@@ -697,7 +693,6 @@ async def test_configured_prompt_appends_to_ha_system_prompt(
     aioclient_mock: AiohttpClientMocker,
     setup_profile: Callable[..., Any],
 ) -> None:
-    """A subentry prompt augments, rather than replaces, HA's system prompt."""
     subentry = _subentry(SUBENTRY_TEXT_TASK, "Writer", "chat-model")
     subentry["data"]["prompt"] = "Always answer briefly."
     entry = await setup_profile(subentries=[subentry])
@@ -773,7 +768,6 @@ async def test_text_task_tool_loop_exhaustion_is_reported_specifically(
     aioclient_mock: AiohttpClientMocker,
     setup_profile: Callable[..., Any],
 ) -> None:
-    """A model that never stops calling tools fails with a specific error."""
     entry = await setup_profile(
         subentries=[_subentry(SUBENTRY_TEXT_TASK, "Writer", "chat-model")]
     )
@@ -862,7 +856,6 @@ async def test_task_rejects_unknown_tool_metadata_without_inference(
     models: dict[str, Any],
     setup_profile: Callable[..., Any],
 ) -> None:
-    """Requested tools fail honestly when the catalog omits tool support."""
     models["data"] = [_bare_chat_model("chat-model")]
     entry = await setup_profile(
         subentries=[_subentry(SUBENTRY_TEXT_TASK, "Writer", "chat-model")]
@@ -894,7 +887,6 @@ async def test_task_rejects_declared_missing_tools_without_refresh(
     models: dict[str, Any],
     setup_profile: Callable[..., Any],
 ) -> None:
-    """Requested tools fail honestly when the model declares no tool support."""
     model = _chat_model("chat-model")
     model["capabilities"]["tools"] = {"supported": False}
     models["data"] = [model]
@@ -923,7 +915,6 @@ async def test_task_rejects_declared_missing_tools_without_refresh(
 
 
 def _completion(text: str) -> dict[str, Any]:
-    """Build one chat completion body with a final assistant message."""
     return {
         "id": "chatcmpl-test",
         "object": "chat.completion",
@@ -944,7 +935,6 @@ def _models_payload(*rows: dict[str, Any]) -> dict[str, Any]:
 
 
 def _without(payload: Mapping[str, Any], *model_ids: str) -> dict[str, Any]:
-    """Return the catalog with the named models absent."""
     return _models_payload(
         *(row for row in payload["data"] if row["id"] not in model_ids)
     )
@@ -1014,7 +1004,6 @@ def _task_entity_record(
 
 
 def _inference_posts(aioclient_mock: AiohttpClientMocker) -> list[tuple[Any, ...]]:
-    """Return every POST that would spend an inference request."""
     urls = {CHAT_URL, DECISIONS_URL, IMAGES_URL, GO_CHAT_URL}
     return [
         call
@@ -1053,7 +1042,6 @@ async def test_healthy_setup_adds_no_get_and_absent_reload_recovers(
     model_list: _ModelListSource,
     models: dict[str, Any],
 ) -> None:
-    """A healthy snapshot adds no GET; an absent reload still keeps one entity."""
     entry = await setup_profile(
         subentries=[_subentry(SUBENTRY_TEXT_TASK, "Writer", "chat-model")]
     )
@@ -1106,7 +1094,6 @@ async def test_automation_task_keeps_target_when_model_returns(
     model_list: _ModelListSource,
     models: dict[str, Any],
 ) -> None:
-    """A real HA automation keeps its target entity through model recovery."""
     model_list.set(_without(models, "chat-model"))
     entry = await setup_profile(
         subentries=[_subentry(SUBENTRY_TEXT_TASK, "Writer", "chat-model")]
@@ -1208,7 +1195,6 @@ async def test_structured_task_needs_no_structured_capability_metadata(
     setup_profile: Callable[..., Any],
     model_list: _ModelListSource,
 ) -> None:
-    """Unpublished optional capabilities don't block a structured text task."""
     model_list.set(_models_payload(_bare_chat_model("chat-model")))
     entry = await setup_profile(
         subentries=[_subentry(SUBENTRY_TEXT_TASK, "Structured", "chat-model")]
@@ -1235,7 +1221,6 @@ async def test_decision_task_keeps_entity_when_model_returns(
     model_list: _ModelListSource,
     models: dict[str, Any],
 ) -> None:
-    """The decision path restores through the original entity ID too."""
     model_list.set(_without(models, "decision-model"))
     entry = await setup_profile(
         subentries=[_subentry(SUBENTRY_DECISION, "Delivery", "decision-model")]
@@ -1292,7 +1277,6 @@ async def test_image_task_keeps_entity_when_model_returns(
     model_list: _ModelListSource,
     models: dict[str, Any],
 ) -> None:
-    """The image path restores through the original entity ID too."""
     model_list.set(_without(models, "image-model"))
     entry = await setup_profile(
         subentries=[_subentry(SUBENTRY_IMAGE_TASK, "Pictures", "image-model")]

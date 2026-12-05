@@ -1,5 +1,3 @@
-"""Go usage coordinator, entities and setup behavior."""
-
 from __future__ import annotations
 
 from datetime import timedelta

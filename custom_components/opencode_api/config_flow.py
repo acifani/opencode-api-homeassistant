@@ -176,8 +176,6 @@ def _model_options(records: tuple[Any, ...]) -> list[SelectOptionDict]:
 
 
 class OpenCodeApiConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Set up one named OpenCode API profile."""
-
     VERSION = 1
 
     @classmethod
@@ -295,7 +293,6 @@ class OpenCodeApiConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reauth(
         self, entry_data: Mapping[str, Any]
     ) -> ConfigFlowResult:
-        """Start reauthentication for an expired or revoked key."""
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
@@ -419,7 +416,6 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Add a capability to the profile."""
         return await self.async_step_init(user_input)
 
     async def async_step_reconfigure(

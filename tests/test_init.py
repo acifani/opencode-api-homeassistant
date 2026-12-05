@@ -1,5 +1,3 @@
-"""Setup and unload coverage for the config entry lifecycle."""
-
 from __future__ import annotations
 
 import json

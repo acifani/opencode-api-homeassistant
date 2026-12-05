@@ -1,5 +1,3 @@
-"""Shared configuration for OpenCode API."""
-
 from datetime import timedelta
 from typing import Final, Literal
 
@@ -23,7 +21,6 @@ SUBENTRY_IMAGE_TASK: Final = "image_task"
 
 
 def enabled_subentry_types(plan: Plan, *, go_chat_ack: bool) -> tuple[str, ...]:
-    """Return the subentry types allowed by the profile's plan and settings."""
     if plan == PLAN_PAYG:
         return (
             SUBENTRY_CONVERSATION,

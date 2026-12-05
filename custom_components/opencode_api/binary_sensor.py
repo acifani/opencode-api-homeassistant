@@ -36,7 +36,6 @@ class GoUsageLimitReached(GoUsageEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
     def __init__(self, entry: OpenCodeConfigEntry) -> None:
-        """Create the sensor."""
         super().__init__(entry, "usage_limit_reached")
         self._update_state()
 

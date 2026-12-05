@@ -24,7 +24,6 @@ class ImageInputError(HomeAssistantError):
         translation_key: str,
         translation_placeholders: dict[str, str] | None = None,
     ) -> None:
-        """Create the error with a translated, user-facing message."""
         super().__init__(
             translation_domain=DOMAIN,
             translation_key=translation_key,
@@ -33,7 +32,6 @@ class ImageInputError(HomeAssistantError):
 
 
 def normalize_image_mime_type(value: str) -> str:
-    """Normalize Home Assistant's MIME declaration."""
     mime_type = value.partition(";")[0].strip().lower()
     return "image/jpeg" if mime_type == "image/jpg" else mime_type
 

@@ -1,5 +1,3 @@
-"""Behavior tests for the native Decisions adapter."""
-
 import base64
 from collections.abc import Mapping
 from pathlib import Path
@@ -15,7 +13,7 @@ from custom_components.opencode_api.decisions import async_evaluate
 
 
 class TransportError(Exception):
-    """A transport failure raised by the fake client."""
+    pass
 
 
 class FakeClient:

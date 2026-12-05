@@ -1,5 +1,3 @@
-"""The integration version is declared in three places and must agree."""
-
 from __future__ import annotations
 
 import json

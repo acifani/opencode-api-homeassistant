@@ -1,5 +1,3 @@
-"""Behavior tests for the Console model catalog filters."""
-
 from typing import Any, cast
 
 import pytest

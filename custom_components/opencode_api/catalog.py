@@ -12,7 +12,7 @@ _TEXT_PROTOCOLS = ("chat-completions", "messages", "responses", "generate-conten
 
 
 class InvalidCatalogPayload(ValueError):
-    """The model list endpoint returned a payload this parser cannot read."""
+    pass
 
 
 class ModelStatus(StrEnum):
@@ -368,7 +368,6 @@ class Catalog:
                 # incompatible.
                 unknown = True
             else:
-                # A healthy API answered, and it has no route for this feature.
                 return ModelStatus.INCOMPATIBLE
 
         if model.inputs is None:

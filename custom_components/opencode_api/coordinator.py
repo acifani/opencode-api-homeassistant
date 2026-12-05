@@ -29,8 +29,6 @@ _FAILURE_KEYS = {
 
 
 class GoUsageCoordinator(DataUpdateCoordinator[GoUsage]):
-    """Fetch the Go usage meters on a fixed interval."""
-
     config_entry: OpenCodeConfigEntry
 
     def __init__(
@@ -40,7 +38,6 @@ class GoUsageCoordinator(DataUpdateCoordinator[GoUsage]):
         client: OpenCodeClient,
         update_interval: timedelta = GO_USAGE_UPDATE_INTERVAL,
     ) -> None:
-        """Bind the coordinator to a profile's client."""
         super().__init__(
             hass,
             _LOGGER,

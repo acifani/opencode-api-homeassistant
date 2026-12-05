@@ -46,8 +46,8 @@ USER_AGENT = f"opencode-api-homeassistant/{INTEGRATION_VERSION}"
 OPENCODE_SESSION_HEADER = "x-opencode-session"
 
 _API_ORIGIN = "https://opencode.ai"
-# The model list backs config-flow validation and setup, so a hung endpoint
-# must fail fast; inference can legitimately take much longer.
+# The model list backs setup and config-flow validation, and Go usage backs
+# setup, so a hung endpoint must fail fast; inference can take much longer.
 _MODELS_TIMEOUT = aiohttp.ClientTimeout(total=10)
 _REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=120)
 # https://opencode.ai/docs/console/go#usage
@@ -61,11 +61,9 @@ _BASE_URLS: dict[Plan, str] = {
     PLAN_GO: f"{_API_ORIGIN}/inference/go",
 }
 
-# Bare aliases a caller may pass to async_request, with the documented
-# protocol path appended to the plan's base URL. Only endpoints the
-# integration actually calls are exposed. Image JSON carries base64, so its
-# bound is larger than a text response's: 32 MiB of JSON carries about 24 MiB
-# of decoded image, while a text response needs only a few MiB.
+# Image JSON carries base64, so its bound is larger than a text response's:
+# 32 MiB of JSON carries about 24 MiB of decoded image, while a text response
+# needs only a few MiB.
 _MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 _MAX_IMAGE_RESPONSE_BYTES = 32 * 1024 * 1024
 _READ_CHUNK_BYTES = 64 * 1024
@@ -83,6 +81,8 @@ class _Endpoint:
     streams: bool = False
 
 
+# Aliases callers pass to async_request. Only endpoints the integration calls
+# are listed.
 _ENDPOINTS: dict[str, _Endpoint] = {
     "chat/completions": _Endpoint(
         "openai/v1/chat/completions", requires_session=True, streams=True
@@ -108,7 +108,6 @@ class GoUsageWindow:
 
     @property
     def rate_limited(self) -> bool:
-        """Return whether the window's limit is used up."""
         return self.status == "rate-limited"
 
 
@@ -511,14 +510,11 @@ class OpenCodeClient:
                     status=status,
                 )
             if is_models:
-                # The model list docs define 403 as a key without Models › Read.
                 return OpenCodePermissionError(
                     "The API key cannot list models (HTTP 403). "
                     "Grant Models › Read permission in the OpenCode Console.",
                     status=status,
                 )
-            # Inference 403 bodies carry no documented cause beyond
-            # EntitlementError, so report it without guessing scope or budget.
             return OpenCodeForbiddenError(
                 "OpenCode refused the request (HTTP 403). "
                 "Check the key's scope and the selected plan.",

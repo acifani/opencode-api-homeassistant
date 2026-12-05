@@ -1,5 +1,3 @@
-"""Integrate Home Assistant with OpenCode API."""
-
 from dataclasses import dataclass, replace
 
 from homeassistant.config_entries import ConfigEntry
@@ -38,8 +36,6 @@ PLATFORMS = (
 
 @dataclass(frozen=True, slots=True)
 class RuntimeData:
-    """Client and model catalog for one profile."""
-
     client: OpenCodeClient
     catalog: Catalog
     plan: Plan
@@ -65,7 +61,6 @@ async def async_load_profile(
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: OpenCodeConfigEntry) -> None:
-    """Load the selected profile and forward its platforms."""
     try:
         entry.runtime_data = await async_load_profile(
             hass,

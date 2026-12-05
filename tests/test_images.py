@@ -1,5 +1,3 @@
-"""Behavior tests for the Console image generation adapter."""
-
 from __future__ import annotations
 
 import base64

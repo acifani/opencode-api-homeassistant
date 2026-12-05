@@ -8,7 +8,6 @@ request leaves the process and no real inference runs.
 from __future__ import annotations
 
 import json
-import re
 from typing import Any
 
 import probatio
@@ -31,6 +30,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMockResponse
 from yarl import URL
 
 from custom_components.opencode_api.chat import MAX_TOOL_ITERATIONS
+from custom_components.opencode_api.client import _SESSION_ID_PATTERN
 from custom_components.opencode_api.const import (
     CONF_GO_CHAT_ACK,
     CONF_PLAN,
@@ -47,10 +47,6 @@ API_KEY = "oc_sk_test_key_not_real"
 GO_CHAT_URL = "https://opencode.ai/inference/go/openai/v1/chat/completions"
 PAYG_CHAT_URL = "https://opencode.ai/inference/openai/v1/chat/completions"
 SESSION_HEADER = "x-opencode-session"
-
-# The client only forwards a header value matching this shape, so a raw
-# caller-defined ID that does not match must not reach the wire unchanged.
-HEADER_SAFE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 
 # A syntactically valid ULID that no test has opened a session for. Home
 # Assistant treats an unknown ULID as the start of a new conversation.
@@ -216,8 +212,6 @@ def _session_header(call: tuple[Any, ...]) -> str | None:
 
 
 class _RecordingTool(llm.Tool):
-    """A test-only HA tool that records the arguments it receives."""
-
     name = TOOL_NAME
     description = "Record a short note."
     integration = DOMAIN
@@ -237,8 +231,6 @@ class _RecordingTool(llm.Tool):
 
 
 class _RecordingAPI(llm.API):
-    """A test-only LLM API exposing the recording tool."""
-
     def __init__(self, hass: HomeAssistant, calls: list[dict[str, Any]]) -> None:
         super().__init__(
             hass=hass, id="test_tools", name="Test tools", requires_admin=False
@@ -264,7 +256,6 @@ async def test_plain_answer_reaches_the_user(
     enable_custom_integrations: None,
     plan: str,
 ) -> None:
-    """A normal Assist turn returns the assistant text to the caller."""
     entry = _make_entry(plan=plan)
     entity_id = await _setup(
         hass, entry, enable_custom_integrations=enable_custom_integrations
@@ -410,7 +401,6 @@ async def test_tool_loop_exhaustion_is_reported_specifically(
     mock_provider_http: Any,
     enable_custom_integrations: None,
 ) -> None:
-    """A model that never stops calling tools ends in a bounded, clear error."""
     tool_calls: list[dict[str, Any]] = []
     llm.async_register_api(hass, _RecordingAPI(hass, tool_calls))
     entry = _make_entry(llm_hass_api="test_tools")
@@ -550,7 +540,9 @@ async def test_unsafe_caller_id_keeps_its_public_id_and_gets_a_safe_header(
     header = headers[0]
     assert header is not None
     assert header != UNSAFE_CONVERSATION_ID
-    assert HEADER_SAFE.fullmatch(header)
+    # The client only forwards a header value matching this pattern, so a raw
+    # caller-defined ID that does not match must not reach the wire unchanged.
+    assert _SESSION_ID_PATTERN.fullmatch(header)
     assert UNSAFE_CONVERSATION_ID not in header
 
 
@@ -560,7 +552,6 @@ async def test_model_without_tool_support_is_rejected_before_http(
     mock_provider_http: Any,
     enable_custom_integrations: None,
 ) -> None:
-    """Enabling tools on a non-chat model fails closed, with no request."""
     entry = _make_entry(model=DECISION_MODEL_ID, llm_hass_api="test_tools")
     # The API must exist before the entity resolves tools.
     llm.async_register_api(hass, _RecordingAPI(hass, []))
@@ -622,7 +613,6 @@ async def test_streamed_reply_is_assembled_and_streaming_is_advertised(
     mock_provider_http: Any,
     enable_custom_integrations: None,
 ) -> None:
-    """The entity opts in to streaming and the SSE deltas become one reply."""
     entry = _make_entry()
     entity_id = await _setup(
         hass, entry, enable_custom_integrations=enable_custom_integrations

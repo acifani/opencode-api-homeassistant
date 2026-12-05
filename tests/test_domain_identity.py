@@ -50,7 +50,6 @@ async def test_new_domain_loads_with_scoped_registry_identities(
     submit_form: Any,
     submit_subentry_form: Any,
 ) -> None:
-    """HA loads opencode_api and owns every identity under that domain."""
     assert DOMAIN == NEW_DOMAIN
 
     flow = await hass.config_entries.flow.async_init(
