@@ -15,6 +15,7 @@ import re
 from collections.abc import AsyncGenerator, AsyncIterator, Mapping
 from contextlib import aclosing
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Any, Protocol
 
@@ -26,6 +27,8 @@ __all__ = [
     "INTEGRATION_VERSION",
     "OPENCODE_SESSION_HEADER",
     "USER_AGENT",
+    "GoUsage",
+    "GoUsageWindow",
     "OpenCodeAuthError",
     "OpenCodeBudgetError",
     "OpenCodeClient",
@@ -47,6 +50,9 @@ _API_ORIGIN = "https://opencode.ai"
 # must fail fast; inference can legitimately take much longer.
 _MODELS_TIMEOUT = aiohttp.ClientTimeout(total=10)
 _REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=120)
+# https://opencode.ai/docs/console/go#usage
+_GO_USAGE_PATH = "v1/usage"
+_GO_USAGE_WINDOWS = ("rolling", "weekly", "monthly")
 
 # The Console docs serve pay-as-you-go and Go from different base URLs. Go,
 # Go Plus and Go Teams all use the Go URL.
@@ -87,6 +93,78 @@ _ENDPOINTS: dict[str, _Endpoint] = {
 
 _SESSION_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 _ENCODED_CONVERSATION_PREFIX = "ha-sha256:"
+
+
+@dataclass(frozen=True, slots=True)
+class GoUsageWindow:
+    """One OpenCode Go usage meter.
+
+    Every field is None when the response omitted it or sent an unusable value.
+    """
+
+    status: str | None
+    percent: int | None
+    resets_at: datetime | None
+
+    @property
+    def rate_limited(self) -> bool:
+        """Return whether the window's limit is used up."""
+        return self.status == "rate-limited"
+
+
+@dataclass(frozen=True, slots=True)
+class GoUsage:
+    """The three OpenCode Go usage meters: 5-hour, weekly and monthly."""
+
+    rolling: GoUsageWindow
+    weekly: GoUsageWindow
+    monthly: GoUsageWindow
+
+    @classmethod
+    def from_response(cls, body: Any) -> GoUsage:
+        """Parse the usage endpoint body, raising OpenCodeResponseError if unusable."""
+        usage = body.get("usage") if isinstance(body, dict) else None
+        if not isinstance(usage, dict) or not any(
+            isinstance(usage.get(name), dict) for name in _GO_USAGE_WINDOWS
+        ):
+            raise OpenCodeResponseError("OpenCode returned an unusable usage response")
+        return cls(
+            rolling=_parse_usage_window(usage.get("rolling")),
+            weekly=_parse_usage_window(usage.get("weekly")),
+            monthly=_parse_usage_window(usage.get("monthly")),
+        )
+
+
+def _parse_usage_window(raw: Any) -> GoUsageWindow:
+    if not isinstance(raw, dict):
+        return GoUsageWindow(None, None, None)
+    status = raw.get("status")
+    percent = raw.get("percent")
+    if isinstance(percent, float) and percent.is_integer():
+        percent = int(percent)
+    if (
+        isinstance(percent, bool)
+        or not isinstance(percent, int)
+        or not 0 <= percent <= 100
+    ):
+        percent = None
+    resets_at = None
+    raw_resets_at = raw.get("resetsAt")
+    if isinstance(raw_resets_at, str):
+        try:
+            resets_at = datetime.fromisoformat(raw_resets_at)
+        except ValueError:
+            resets_at = None
+        else:
+            if resets_at.tzinfo is None:
+                resets_at = None
+            else:
+                resets_at = resets_at.astimezone(UTC)
+    return GoUsageWindow(
+        status=status if isinstance(status, str) else None,
+        percent=percent,
+        resets_at=resets_at,
+    )
 
 
 class _HTTPSession(Protocol):
@@ -213,6 +291,20 @@ class OpenCodeClient:
             "GET", url, headers=self._headers(), is_models=True
         )
 
+    async def async_go_usage(self) -> GoUsage:
+        """GET the Go usage meters; only Go profiles have this endpoint.
+
+        Documented at https://opencode.ai/docs/console/go#usage. A 403 without an
+        EntitlementError body is reported as a forbidden error.
+        """
+        if self._plan != PLAN_GO:
+            raise ValueError("Usage meters are only available on OpenCode Go")
+        url = f"{_BASE_URLS[PLAN_GO]}/{_GO_USAGE_PATH}"
+        body = await self._async_request(
+            "GET", url, headers=self._headers(), timeout=_MODELS_TIMEOUT
+        )
+        return GoUsage.from_response(body)
+
     async def async_request(
         self,
         path: str,
@@ -305,6 +397,7 @@ class OpenCodeClient:
         payload: Mapping[str, Any] | None = None,
         is_models: bool = False,
         max_bytes: int = _MAX_RESPONSE_BYTES,
+        timeout: aiohttp.ClientTimeout | None = None,
     ) -> Any:
         try:
             async with self._session.request(
@@ -312,7 +405,7 @@ class OpenCodeClient:
                 url,
                 headers=headers,
                 json=payload,
-                timeout=_MODELS_TIMEOUT if is_models else _REQUEST_TIMEOUT,
+                timeout=timeout or (_MODELS_TIMEOUT if is_models else _REQUEST_TIMEOUT),
                 allow_redirects=False,
             ) as response:
                 raw = await _read_bounded(response, max_bytes)

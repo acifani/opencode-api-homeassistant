@@ -384,5 +384,32 @@
         "go": "OpenCode Go (coding plan)"
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "rolling_usage": {
+        "name": "5-hour usage"
+      },
+      "weekly_usage": {
+        "name": "Weekly usage"
+      },
+      "monthly_usage": {
+        "name": "Monthly usage"
+      },
+      "rolling_reset": {
+        "name": "5-hour usage reset"
+      },
+      "weekly_reset": {
+        "name": "Weekly usage reset"
+      },
+      "monthly_reset": {
+        "name": "Monthly usage reset"
+      }
+    },
+    "binary_sensor": {
+      "usage_limit_reached": {
+        "name": "Usage limit reached"
+      }
+    }
   }
 }

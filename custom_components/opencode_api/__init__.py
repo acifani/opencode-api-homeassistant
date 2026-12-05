@@ -1,6 +1,6 @@
 """Integrate Home Assistant with OpenCode API."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY, Platform
@@ -15,10 +15,25 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .catalog import Catalog
 from .client import OpenCodeClient, OpenCodeError, OpenCodeRateLimitError
-from .const import CONF_GO_CHAT_ACK, CONF_PLAN, DOMAIN, Plan, enabled_subentry_types
+from .const import (
+    CONF_GO_CHAT_ACK,
+    CONF_PLAN,
+    DOMAIN,
+    PLAN_GO,
+    Plan,
+    enabled_subentry_types,
+)
+from .coordinator import GoUsageCoordinator
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = (Platform.CONVERSATION, Platform.AI_TASK)
+# Every platform is always forwarded; the usage platforms add no entities
+# unless the profile has a usage coordinator, so unload stays symmetric.
+PLATFORMS = (
+    Platform.CONVERSATION,
+    Platform.AI_TASK,
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +44,7 @@ class RuntimeData:
     catalog: Catalog
     plan: Plan
     subentry_types: tuple[str, ...]
+    go_usage: GoUsageCoordinator | None = None
 
 
 type OpenCodeConfigEntry = ConfigEntry[RuntimeData]
@@ -87,6 +103,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: OpenCodeConfigEntry) -> 
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="invalid_catalog"
         ) from err
+
+    if entry.runtime_data.plan == PLAN_GO:
+        # Usage is auxiliary: a transient failure leaves its entities
+        # unavailable but must not keep the AI platforms from loading. The key
+        # was just accepted by the model list, so a rejection here still means
+        # it needs reauthentication.
+        coordinator = GoUsageCoordinator(hass, entry, entry.runtime_data.client)
+        await coordinator.async_refresh()
+        if isinstance(coordinator.last_exception, ConfigEntryAuthFailed):
+            raise coordinator.last_exception
+        entry.runtime_data = replace(entry.runtime_data, go_usage=coordinator)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
