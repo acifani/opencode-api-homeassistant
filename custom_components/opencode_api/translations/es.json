@@ -1,0 +1,408 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Perfil de OpenCode API",
+        "description": "OpenCode creó Go para agentes de programación, por lo que el chat y las tareas de texto con Go pueden quedar fuera de su uso previsto. Consulta las [reglas de clientes de Go]({go_rules_url}) y los [términos de Console]({terms_url}). Las tareas de decisión funcionan con Go sin el reconocimiento.\n\nSi activas Extra Usage en Console, puede gastar créditos de Console incluso en un perfil de Go.",
+        "data": {
+          "name": "Nombre del perfil",
+          "api_key": "Clave API",
+          "plan": "Plan",
+          "go_chat_ack": "Reconocimiento de uso de Go para programación"
+        },
+        "data_description": {
+          "api_key": "Usa una clave API de Console con el permiso Models › Request, que también permite listar los modelos.",
+          "plan": "Pago por uso gasta créditos de Console. Go usa los límites de tu plan de programación.",
+          "go_chat_ack": "Entiendo que OpenCode creó Go para agentes de programación y que mi uso de chat y texto en Home Assistant puede quedar fuera de su uso previsto."
+        }
+      },
+      "reconfigure": {
+        "title": "Volver a configurar el perfil de OpenCode API",
+        "description": "Para cambiar el plan, añade un perfil nuevo.",
+        "data": {
+          "name": "Nombre del perfil",
+          "api_key": "Clave API",
+          "go_chat_ack": "Reconocimiento de uso de Go para programación"
+        },
+        "data_description": {
+          "api_key": "Usa una clave API de Console con el permiso Models › Request, que también permite listar los modelos. Déjalo en blanco para conservar la clave actual.",
+          "go_chat_ack": "Entiendo que OpenCode creó Go para agentes de programación y que mi uso de chat y texto en Home Assistant puede quedar fuera de su uso previsto."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Volver a autenticar OpenCode API",
+        "description": "OpenCode rechazó la clave de {name}. Introduce una nueva clave API de Console para este perfil.",
+        "data": {
+          "api_key": "Clave API"
+        },
+        "data_description": {
+          "api_key": "Usa una clave API de Console con el permiso Models › Request, que también permite listar los modelos."
+        }
+      }
+    },
+    "error": {
+      "invalid_api_key": "OpenCode rechazó esta clave API. Comprueba que esté vigente.",
+      "permission": "A esta clave le falta el permiso Models › Request. Añádelo en Console.",
+      "entitlement": "El espacio de trabajo de esta clave no tiene la suscripción que requiere el plan seleccionado.",
+      "forbidden": "OpenCode rechazó la solicitud para esta clave. Comprueba el alcance de la clave y el plan seleccionado.",
+      "budget": "Se agotaron el presupuesto o los créditos de la cuenta. Añade crédito o aumenta el presupuesto en Console.",
+      "rate_limited": "OpenCode está limitando la frecuencia de solicitudes de esta clave. Espera un momento y vuelve a intentarlo.",
+      "cannot_connect": "No se pudo contactar con OpenCode. Comprueba tu conexión de red y vuelve a intentarlo.",
+      "invalid_catalog": "OpenCode devolvió una lista de modelos que esta integración no puede leer. Vuelve a intentarlo más tarde.",
+      "unknown": "Error inesperado. Consulta el registro de Home Assistant para obtener más detalles."
+    },
+    "abort": {
+      "already_configured": "Esta clave API y este plan ya están configurados en otro perfil.",
+      "reauth_successful": "La autenticación se volvió a realizar correctamente.",
+      "reconfigure_successful": "Se actualizó el perfil.",
+      "subentries_not_supported": "Estas subentradas necesitan una capacidad que este perfil ya no permitiría: {subentries}. Elimínalas primero y después quita el reconocimiento."
+    }
+  },
+  "exceptions": {
+    "invalid_api_key": {
+      "message": "OpenCode rechazó la clave API. Sustitúyela por una clave vigente."
+    },
+    "permission": {
+      "message": "A esta clave le falta el permiso Models › Request. Añádelo en Console."
+    },
+    "entitlement": {
+      "message": "El espacio de trabajo de esta clave no tiene la suscripción que requiere el plan seleccionado."
+    },
+    "forbidden": {
+      "message": "OpenCode rechazó la solicitud. Comprueba el alcance de la clave y el plan seleccionado."
+    },
+    "budget": {
+      "message": "Se agotaron el presupuesto o los créditos de la cuenta. Añade crédito o aumenta el presupuesto en Console y vuelve a intentarlo."
+    },
+    "rate_limited": {
+      "message": "OpenCode está limitando la frecuencia de solicitudes de esta clave. Espera un momento y vuelve a intentarlo."
+    },
+    "cannot_connect": {
+      "message": "No se pudo contactar con OpenCode. Comprueba tu conexión de red y vuelve a intentarlo."
+    },
+    "invalid_catalog": {
+      "message": "OpenCode devolvió una lista de modelos que esta integración no puede leer. Vuelve a intentarlo más tarde."
+    },
+    "invalid_response": {
+      "message": "OpenCode devolvió una respuesta que esta integración no puede usar. Vuelve a intentarlo."
+    },
+    "invalid_completion": {
+      "message": "OpenCode devolvió una respuesta de chat que esta integración no puede usar. Vuelve a intentarlo."
+    },
+    "invalid_json": {
+      "message": "OpenCode devolvió datos que no son JSON válido. Vuelve a intentarlo."
+    },
+    "invalid_structure": {
+      "message": "OpenCode devolvió datos que no coinciden con la estructura solicitada. Vuelve a intentarlo."
+    },
+    "invalid_image": {
+      "message": "OpenCode devolvió datos de imagen que esta integración no puede usar. Vuelve a intentarlo."
+    },
+    "invalid_answer": {
+      "message": "OpenCode devolvió una respuesta a la pregunta {question} que no corresponde a la pregunta. Vuelve a intentarlo."
+    },
+    "missing_answer": {
+      "message": "OpenCode no devolvió ninguna respuesta a la pregunta {question}. Vuelve a intentarlo."
+    },
+    "question_refused": {
+      "message": "OpenCode se negó a responder a la pregunta {question}."
+    },
+    "image_references_unsupported": {
+      "message": "La generación de imágenes de OpenCode no admite imágenes de referencia."
+    },
+    "image_unreadable": {
+      "message": "Un archivo adjunto de imagen está vacío o no se puede leer."
+    },
+    "image_too_large": {
+      "message": "Los archivos adjuntos de imagen superan el límite de tamaño de carga."
+    },
+    "too_many_images": {
+      "message": "OpenCode acepta hasta {limit} archivos adjuntos de imagen por solicitud."
+    },
+    "unsupported_image_type": {
+      "message": "El modelo de OpenCode seleccionado no admite archivos adjuntos {mime_type}."
+    },
+    "tool_loop_limit": {
+      "message": "OpenCode no terminó sus llamadas a herramientas en {limit} turnos."
+    },
+    "conversation_model_unavailable": {
+      "message": "El modelo {model} ya no está disponible para este agente de conversación con las herramientas y los archivos adjuntos solicitados en el plan {plan}. Vuelve a configurar el agente con otro modelo."
+    },
+    "conversation_no_model": {
+      "message": "Ningún modelo de OpenCode de este perfil puede atender esta solicitud de conversación. Comprueba las herramientas seleccionadas del agente y los archivos adjuntos."
+    },
+    "model_absent": {
+      "message": "El modelo de OpenCode {model} no está en la lista de modelos de este perfil, por lo que {feature} no se puede ejecutar. Vuelve a configurar la tarea de IA con un modelo disponible o vuelve a intentarlo cuando OpenCode vuelva a ofrecer el modelo."
+    },
+    "model_incomplete": {
+      "message": "La lista de modelos de OpenCode no incluye suficientes detalles de capacidades del modelo {model} para ejecutar {feature}. Vuelve a intentarlo más tarde o vuelve a configurar la tarea de IA con un modelo que declare la capacidad."
+    },
+    "model_capability_unpublished": {
+      "message": "La lista de modelos de OpenCode no indica si el modelo {model} admite {capability}. Vuelve a intentarlo más tarde o vuelve a configurar la tarea de IA con un modelo que declare la capacidad."
+    },
+    "model_capability_unsupported": {
+      "message": "El modelo de OpenCode {model} no admite {capability} para {feature}. Vuelve a configurar la tarea de IA con un modelo que lo admita."
+    },
+    "model_incompatible": {
+      "message": "El modelo de OpenCode {model} no puede atender {feature} en este perfil. Vuelve a configurar la tarea de IA con un modelo compatible."
+    }
+  },
+  "config_subentries": {
+    "conversation": {
+      "entry_type": "Agente de conversación",
+      "initiate_flow": {
+        "user": "Añadir agente de conversación",
+        "reconfigure": "Volver a configurar el agente de conversación"
+      },
+      "step": {
+        "init": {
+          "title": "Agente de conversación",
+          "data": {
+            "name": "Nombre",
+            "model": "Modelo",
+            "llm_hass_api": "Herramientas de Home Assistant",
+            "prompt": "Instrucciones"
+          },
+          "data_description": {
+            "model": "La lista solo muestra los modelos que anuncian que admiten conversación. [Explorar modelos de OpenCode]({models_url}).",
+            "llm_hass_api": "Control de dispositivos: consulta y controla las entidades expuestas a los asistentes de voz. Home Assistant: gestiona el propio Home Assistant, como las automatizaciones y las integraciones. Accede a entidades no expuestas y es solo para administradores. Si no seleccionas nada, el agente no tiene herramientas.",
+            "prompt": "Déjalo vacío para usar el valor predeterminado de Home Assistant. Puedes usar plantillas."
+          }
+        },
+        "init_partial": {
+          "title": "Agente de conversación",
+          "description": "Faltan algunos modelos porque OpenCode todavía no informa de los detalles de sus capacidades.",
+          "data": {
+            "name": "Nombre",
+            "model": "Modelo",
+            "llm_hass_api": "Herramientas de Home Assistant",
+            "prompt": "Instrucciones"
+          },
+          "data_description": {
+            "model": "La lista solo muestra los modelos que anuncian que admiten conversación. [Explorar modelos de OpenCode]({models_url}).",
+            "llm_hass_api": "Control de dispositivos: consulta y controla las entidades expuestas a los asistentes de voz. Home Assistant: gestiona el propio Home Assistant, como las automatizaciones y las integraciones. Accede a entidades no expuestas y es solo para administradores. Si no seleccionas nada, el agente no tiene herramientas.",
+            "prompt": "Déjalo vacío para usar el valor predeterminado de Home Assistant. Puedes usar plantillas."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Este perfil no se pudo cargar. Corrige el error que se muestra en el perfil y después añade un agente de conversación.",
+        "reconfigure_successful": "Se actualizó el agente de conversación.",
+        "unsupported": "Este perfil de Go tiene la conversación desactivada. Para activarla, vuelve a configurar el perfil y selecciona «Reconocimiento de uso de Go para programación», si tu uso cumple las reglas de clientes de Go.",
+        "no_models": "La lista de modelos de este perfil no tiene ningún modelo que admita conversación. Vuelve a intentarlo más tarde.",
+        "reauth_required": "OpenCode rechazó la clave API de este perfil. Completa la solicitud de reautenticación y vuelve a intentarlo.",
+        "permission": "A esta clave le falta el permiso Models › Request. Añádelo en Console y vuelve a intentarlo.",
+        "entitlement": "El espacio de trabajo de esta clave no tiene la suscripción que requiere el plan seleccionado.",
+        "forbidden": "OpenCode rechazó la solicitud de la lista de modelos para esta clave. Comprueba el alcance de la clave y el plan del perfil.",
+        "budget": "Se agotaron el presupuesto o los créditos de la cuenta. Añade crédito o aumenta el presupuesto en Console.",
+        "rate_limited": "OpenCode está limitando la frecuencia de solicitudes de esta clave. Espera un momento y vuelve a intentarlo.",
+        "cannot_connect": "No se pudo contactar con OpenCode. Comprueba tu conexión de red y vuelve a intentarlo.",
+        "unknown": "Error inesperado al cargar la lista de modelos. Consulta el registro de Home Assistant para obtener más detalles.",
+        "invalid_catalog": "OpenCode devolvió una lista de modelos que esta integración no puede leer. Vuelve a intentarlo más tarde.",
+        "incomplete_catalog": "La lista de modelos de este perfil no incluye suficientes detalles de capacidades para conversación. Vuelve a intentarlo más tarde.",
+        "profile_changed": "La clave de este perfil cambió mientras el formulario estaba abierto. Vuelve a abrir el formulario para elegir un modelo."
+      },
+      "error": {
+        "model_not_supported": "Este modelo no se ofrece para conversación en este perfil.",
+        "model_capabilities_incomplete": "La lista de modelos de este perfil no indica si el modelo seleccionado admite herramientas. Elige otro modelo o quita las herramientas de Home Assistant.",
+        "tools_not_supported": "Este modelo no anuncia el uso de herramientas. Elige otro modelo o quita las herramientas de Home Assistant."
+      }
+    },
+    "text_task": {
+      "entry_type": "Tarea de texto",
+      "initiate_flow": {
+        "user": "Añadir tarea de texto",
+        "reconfigure": "Volver a configurar la tarea de texto"
+      },
+      "step": {
+        "init": {
+          "title": "Tarea de texto",
+          "data": {
+            "name": "Nombre",
+            "model": "Modelo",
+            "prompt": "Instrucciones"
+          },
+          "data_description": {
+            "model": "La lista solo muestra los modelos que anuncian que admiten tareas de texto. [Explorar modelos de OpenCode]({models_url}).",
+            "prompt": "Se añade a cada solicitud como texto sin formato. Las plantillas no se procesan."
+          }
+        },
+        "init_partial": {
+          "title": "Tarea de texto",
+          "description": "Faltan algunos modelos porque OpenCode todavía no informa de los detalles de sus capacidades.",
+          "data": {
+            "name": "Nombre",
+            "model": "Modelo",
+            "prompt": "Instrucciones"
+          },
+          "data_description": {
+            "model": "La lista solo muestra los modelos que anuncian que admiten tareas de texto. [Explorar modelos de OpenCode]({models_url}).",
+            "prompt": "Se añade a cada solicitud como texto sin formato. Las plantillas no se procesan."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Este perfil no se pudo cargar. Corrige el error que se muestra en el perfil y después añade una tarea de texto.",
+        "reconfigure_successful": "Se actualizó la tarea de texto.",
+        "unsupported": "Este perfil de Go tiene las tareas de texto desactivadas. Para activarlas, vuelve a configurar el perfil y selecciona «Reconocimiento de uso de Go para programación», si tu uso cumple las reglas de clientes de Go.",
+        "no_models": "La lista de modelos de este perfil no tiene ningún modelo que admita tareas de texto. Vuelve a intentarlo más tarde.",
+        "reauth_required": "OpenCode rechazó la clave API de este perfil. Completa la solicitud de reautenticación y vuelve a intentarlo.",
+        "permission": "A esta clave le falta el permiso Models › Request. Añádelo en Console y vuelve a intentarlo.",
+        "entitlement": "El espacio de trabajo de esta clave no tiene la suscripción que requiere el plan seleccionado.",
+        "forbidden": "OpenCode rechazó la solicitud de la lista de modelos para esta clave. Comprueba el alcance de la clave y el plan del perfil.",
+        "budget": "Se agotaron el presupuesto o los créditos de la cuenta. Añade crédito o aumenta el presupuesto en Console.",
+        "rate_limited": "OpenCode está limitando la frecuencia de solicitudes de esta clave. Espera un momento y vuelve a intentarlo.",
+        "cannot_connect": "No se pudo contactar con OpenCode. Comprueba tu conexión de red y vuelve a intentarlo.",
+        "unknown": "Error inesperado al cargar la lista de modelos. Consulta el registro de Home Assistant para obtener más detalles.",
+        "invalid_catalog": "OpenCode devolvió una lista de modelos que esta integración no puede leer. Vuelve a intentarlo más tarde.",
+        "incomplete_catalog": "La lista de modelos de este perfil no incluye suficientes detalles de capacidades para tareas de texto. Vuelve a intentarlo más tarde.",
+        "profile_changed": "La clave de este perfil cambió mientras el formulario estaba abierto. Vuelve a abrir el formulario para elegir un modelo."
+      },
+      "error": {
+        "model_not_supported": "Este modelo no se ofrece para tareas de texto en este perfil."
+      }
+    },
+    "decision": {
+      "entry_type": "Tarea de decisión",
+      "initiate_flow": {
+        "user": "Añadir tarea de decisión",
+        "reconfigure": "Volver a configurar la tarea de decisión"
+      },
+      "step": {
+        "init": {
+          "title": "Tarea de decisión",
+          "data": {
+            "name": "Nombre",
+            "model": "Modelo"
+          },
+          "data_description": {
+            "model": "La lista solo muestra los modelos que anuncian que admiten decisiones. [Explorar modelos de OpenCode]({models_url})."
+          }
+        },
+        "init_partial": {
+          "title": "Tarea de decisión",
+          "description": "Faltan algunos modelos porque OpenCode todavía no informa de los detalles de sus capacidades.",
+          "data": {
+            "name": "Nombre",
+            "model": "Modelo"
+          },
+          "data_description": {
+            "model": "La lista solo muestra los modelos que anuncian que admiten decisiones. [Explorar modelos de OpenCode]({models_url})."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Este perfil no se pudo cargar. Corrige el error que se muestra en el perfil y después añade una tarea de decisión.",
+        "reconfigure_successful": "Se actualizó la tarea de decisión.",
+        "unsupported": "El plan de este perfil no permite una tarea de decisión.",
+        "no_models": "La lista de modelos de este perfil no tiene ningún modelo que admita decisiones. Vuelve a intentarlo más tarde.",
+        "reauth_required": "OpenCode rechazó la clave API de este perfil. Completa la solicitud de reautenticación y vuelve a intentarlo.",
+        "permission": "A esta clave le falta el permiso Models › Request. Añádelo en Console y vuelve a intentarlo.",
+        "entitlement": "El espacio de trabajo de esta clave no tiene la suscripción que requiere el plan seleccionado.",
+        "forbidden": "OpenCode rechazó la solicitud de la lista de modelos para esta clave. Comprueba el alcance de la clave y el plan del perfil.",
+        "budget": "Se agotaron el presupuesto o los créditos de la cuenta. Añade crédito o aumenta el presupuesto en Console.",
+        "rate_limited": "OpenCode está limitando la frecuencia de solicitudes de esta clave. Espera un momento y vuelve a intentarlo.",
+        "cannot_connect": "No se pudo contactar con OpenCode. Comprueba tu conexión de red y vuelve a intentarlo.",
+        "unknown": "Error inesperado al cargar la lista de modelos. Consulta el registro de Home Assistant para obtener más detalles.",
+        "invalid_catalog": "OpenCode devolvió una lista de modelos que esta integración no puede leer. Vuelve a intentarlo más tarde.",
+        "incomplete_catalog": "La lista de modelos de este perfil no incluye suficientes detalles de capacidades para decisiones. Vuelve a intentarlo más tarde.",
+        "profile_changed": "La clave de este perfil cambió mientras el formulario estaba abierto. Vuelve a abrir el formulario para elegir un modelo."
+      },
+      "error": {
+        "model_not_supported": "Este modelo no se ofrece para decisiones en este perfil."
+      }
+    },
+    "image_task": {
+      "entry_type": "Tarea de imagen",
+      "initiate_flow": {
+        "user": "Añadir tarea de imagen",
+        "reconfigure": "Volver a configurar la tarea de imagen"
+      },
+      "step": {
+        "init": {
+          "title": "Tarea de imagen",
+          "description": "Las tareas de imagen no aceptan imágenes de referencia.",
+          "data": {
+            "name": "Nombre",
+            "model": "Modelo"
+          },
+          "data_description": {
+            "model": "La lista solo muestra los modelos que anuncian que admiten generación de imágenes. [Explorar modelos de OpenCode]({models_url})."
+          }
+        },
+        "init_partial": {
+          "title": "Tarea de imagen",
+          "description": "Las tareas de imagen no aceptan imágenes de referencia. Faltan algunos modelos porque OpenCode todavía no informa de los detalles de sus capacidades.",
+          "data": {
+            "name": "Nombre",
+            "model": "Modelo"
+          },
+          "data_description": {
+            "model": "La lista solo muestra los modelos que anuncian que admiten generación de imágenes. [Explorar modelos de OpenCode]({models_url})."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Este perfil no se pudo cargar. Corrige el error que se muestra en el perfil y después añade una tarea de imagen.",
+        "reconfigure_successful": "Se actualizó la tarea de imagen.",
+        "unsupported": "Las tareas de imagen requieren un perfil de Pago por uso. Añade o selecciona un perfil de Pago por uso.",
+        "no_models": "La lista de modelos de este perfil no tiene ningún modelo que admita generación de imágenes. Vuelve a intentarlo más tarde.",
+        "reauth_required": "OpenCode rechazó la clave API de este perfil. Completa la solicitud de reautenticación y vuelve a intentarlo.",
+        "permission": "A esta clave le falta el permiso Models › Request. Añádelo en Console y vuelve a intentarlo.",
+        "entitlement": "El espacio de trabajo de esta clave no tiene la suscripción que requiere el plan seleccionado.",
+        "forbidden": "OpenCode rechazó la solicitud de la lista de modelos para esta clave. Comprueba el alcance de la clave y el plan del perfil.",
+        "budget": "Se agotaron el presupuesto o los créditos de la cuenta. Añade crédito o aumenta el presupuesto en Console.",
+        "rate_limited": "OpenCode está limitando la frecuencia de solicitudes de esta clave. Espera un momento y vuelve a intentarlo.",
+        "cannot_connect": "No se pudo contactar con OpenCode. Comprueba tu conexión de red y vuelve a intentarlo.",
+        "unknown": "Error inesperado al cargar la lista de modelos. Consulta el registro de Home Assistant para obtener más detalles.",
+        "invalid_catalog": "OpenCode devolvió una lista de modelos que esta integración no puede leer. Vuelve a intentarlo más tarde.",
+        "incomplete_catalog": "La lista de modelos de este perfil no incluye suficientes detalles de capacidades para generación de imágenes. Vuelve a intentarlo más tarde.",
+        "profile_changed": "La clave de este perfil cambió mientras el formulario estaba abierto. Vuelve a abrir el formulario para elegir un modelo."
+      },
+      "error": {
+        "model_not_supported": "Este modelo no se ofrece para generación de imágenes en este perfil."
+      }
+    }
+  },
+  "selector": {
+    "plan": {
+      "options": {
+        "payg": "Pago por uso",
+        "go": "OpenCode Go (plan de programación)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "rolling_usage": {
+        "name": "Uso de 5 horas"
+      },
+      "weekly_usage": {
+        "name": "Uso semanal"
+      },
+      "monthly_usage": {
+        "name": "Uso mensual"
+      },
+      "rolling_reset": {
+        "name": "Restablecimiento del uso de 5 horas"
+      },
+      "weekly_reset": {
+        "name": "Restablecimiento del uso semanal"
+      },
+      "monthly_reset": {
+        "name": "Restablecimiento del uso mensual"
+      }
+    },
+    "binary_sensor": {
+      "usage_limit_reached": {
+        "name": "Límite de uso alcanzado"
+      }
+    }
+  },
+  "issues": {
+    "model_unavailable": {
+      "title": "El modelo {model} ya no está disponible",
+      "description": "OpenCode ya no incluye en su lista el modelo {model}, que usa {subentry} en el perfil {profile}. Las solicitudes a ese modelo fallarán. Vuelve a configurar {subentry} y elige otro modelo."
+    }
+  }
+}
