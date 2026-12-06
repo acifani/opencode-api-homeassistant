@@ -1,0 +1,408 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "OpenCode API プロファイル",
+        "description": "OpenCode は Go をコーディングエージェント向けに提供しているため、Go でのチャットやテキストタスクは想定用途外となる場合があります。[Go クライアント規約]({go_rules_url})と [Console 利用規約]({terms_url})を参照してください。判定タスクは確認なしで Go で使用できます。\n\nConsole で Extra Usage を有効にすると、Go プロファイルでも Console のクレジットが消費される場合があります。",
+        "data": {
+          "name": "プロファイル名",
+          "api_key": "APIキー",
+          "plan": "プラン",
+          "go_chat_ack": "Go コーディング用途の確認"
+        },
+        "data_description": {
+          "api_key": "「Models › Request」権限を持つ Console の API キーを使用してください。この権限でモデル一覧の取得も可能です。",
+          "plan": "従量課金では Console のクレジットを消費します。Go ではコーディングプランの上限を使用します。",
+          "go_chat_ack": "OpenCode が Go をコーディングエージェント向けに提供していること、および Home Assistant でのチャットやテキスト用途がその想定用途外である可能性があることを理解しています。"
+        }
+      },
+      "reconfigure": {
+        "title": "OpenCode API プロファイルの再構成",
+        "description": "プランを変更するには、新しいプロファイルを追加してください。",
+        "data": {
+          "name": "プロファイル名",
+          "api_key": "APIキー",
+          "go_chat_ack": "Go コーディング用途の確認"
+        },
+        "data_description": {
+          "api_key": "「Models › Request」権限を持つ Console の API キーを使用してください。この権限でモデル一覧の取得も可能です。現在のキーを維持する場合は空欄のままにしてください。",
+          "go_chat_ack": "OpenCode が Go をコーディングエージェント向けに提供していること、および Home Assistant でのチャットやテキスト用途がその想定用途外である可能性があることを理解しています。"
+        }
+      },
+      "reauth_confirm": {
+        "title": "OpenCode API の再認証",
+        "description": "OpenCode が {name} のキーを拒否しました。このプロファイル用の新しい Console API キーを入力してください。",
+        "data": {
+          "api_key": "APIキー"
+        },
+        "data_description": {
+          "api_key": "「Models › Request」権限を持つ Console の API キーを使用してください。この権限でモデル一覧の取得も可能です。"
+        }
+      }
+    },
+    "error": {
+      "invalid_api_key": "OpenCode がこの API キーを拒否しました。キーが最新であることを確認してください。",
+      "permission": "このキーには「Models › Request」権限がありません。Console で追加してください。",
+      "entitlement": "このキーのワークスペースには、選択したプランに必要なサブスクリプションがありません。",
+      "forbidden": "OpenCode がこのキーによるリクエストを拒否しました。キーのスコープと選択したプランを確認してください。",
+      "budget": "アカウントの予算またはクレジットを使い切りました。Console でクレジットを追加するか、予算を引き上げてください。",
+      "rate_limited": "OpenCode がこのキーのレートを制限しています。しばらく待ってから、もう一度お試しください。",
+      "cannot_connect": "OpenCode に接続できませんでした。ネットワーク接続を確認して、もう一度お試しください。",
+      "invalid_catalog": "OpenCode が、この統合で読み取れないモデル一覧を返しました。後でもう一度お試しください。",
+      "unknown": "予期しないエラーが発生しました。詳細は Home Assistant のログを確認してください。"
+    },
+    "abort": {
+      "already_configured": "この API キーとプランは、別のプロファイルですでに設定されています。",
+      "reauth_successful": "再認証に成功しました。",
+      "reconfigure_successful": "プロファイルを更新しました。",
+      "subentries_not_supported": "次のサブエントリには、このプロファイルでは許可されなくなる機能が必要です: {subentries}。先にそれらを削除してから、確認を外してください。"
+    }
+  },
+  "exceptions": {
+    "invalid_api_key": {
+      "message": "OpenCode が API キーを拒否しました。最新のキーに置き換えてください。"
+    },
+    "permission": {
+      "message": "このキーには「Models › Request」権限がありません。Console で追加してください。"
+    },
+    "entitlement": {
+      "message": "このキーのワークスペースには、選択したプランに必要なサブスクリプションがありません。"
+    },
+    "forbidden": {
+      "message": "OpenCode がリクエストを拒否しました。キーのスコープと選択したプランを確認してください。"
+    },
+    "budget": {
+      "message": "アカウントの予算またはクレジットを使い切りました。Console でクレジットを追加するか予算を引き上げてから、もう一度お試しください。"
+    },
+    "rate_limited": {
+      "message": "OpenCode がこのキーのレートを制限しています。しばらく待ってから、もう一度お試しください。"
+    },
+    "cannot_connect": {
+      "message": "OpenCode に接続できませんでした。ネットワーク接続を確認して、もう一度お試しください。"
+    },
+    "invalid_catalog": {
+      "message": "OpenCode が、この統合で読み取れないモデル一覧を返しました。後でもう一度お試しください。"
+    },
+    "invalid_response": {
+      "message": "OpenCode が、この統合で使用できない応答を返しました。もう一度お試しください。"
+    },
+    "invalid_completion": {
+      "message": "OpenCode が、この統合で使用できないチャット応答を返しました。もう一度お試しください。"
+    },
+    "invalid_json": {
+      "message": "OpenCode が有効な JSON ではないデータを返しました。もう一度お試しください。"
+    },
+    "invalid_structure": {
+      "message": "OpenCode が、要求した構造と一致しないデータを返しました。もう一度お試しください。"
+    },
+    "invalid_image": {
+      "message": "OpenCode が、この統合で使用できない画像データを返しました。もう一度お試しください。"
+    },
+    "invalid_answer": {
+      "message": "OpenCode が質問 {question} に対して、質問と一致しない回答を返しました。もう一度お試しください。"
+    },
+    "missing_answer": {
+      "message": "OpenCode が質問 {question} に回答を返しませんでした。もう一度お試しください。"
+    },
+    "question_refused": {
+      "message": "OpenCode が質問 {question} への回答を拒否しました。"
+    },
+    "image_references_unsupported": {
+      "message": "OpenCode の画像生成は参照画像をサポートしていません。"
+    },
+    "image_unreadable": {
+      "message": "添付画像が空であるか、読み取れません。"
+    },
+    "image_too_large": {
+      "message": "添付画像がアップロードサイズの上限を超えています。"
+    },
+    "too_many_images": {
+      "message": "OpenCode が受け付ける添付画像は、1 リクエストあたり {limit} 枚までです。"
+    },
+    "unsupported_image_type": {
+      "message": "選択した OpenCode モデルは {mime_type} の添付ファイルをサポートしていません。"
+    },
+    "tool_loop_limit": {
+      "message": "OpenCode が {limit} ターン以内にツール呼び出しを完了しませんでした。"
+    },
+    "conversation_model_unavailable": {
+      "message": "モデル {model} は、{plan} プランで、要求されたツールと添付ファイルを使うこの会話エージェントでは利用できなくなりました。別のモデルでエージェントを再構成してください。"
+    },
+    "conversation_no_model": {
+      "message": "このプロファイルには、この会話リクエストを処理できる OpenCode モデルがありません。エージェントで選択したツールと添付ファイルを確認してください。"
+    },
+    "model_absent": {
+      "message": "OpenCode モデル {model} がこのプロファイルのモデル一覧にないため、{feature} を実行できません。利用可能なモデルで AI タスクを再構成するか、OpenCode がモデルの提供を再開してから、もう一度お試しください。"
+    },
+    "model_incomplete": {
+      "message": "OpenCode のモデル一覧には、モデル {model} で {feature} を実行するために必要な機能の詳細が不足しています。後でもう一度お試しいただくか、その機能を明示しているモデルで AI タスクを再構成してください。"
+    },
+    "model_capability_unpublished": {
+      "message": "OpenCode のモデル一覧には、モデル {model} が {capability} をサポートしているかどうかが記載されていません。後でもう一度お試しいただくか、その機能を明示しているモデルで AI タスクを再構成してください。"
+    },
+    "model_capability_unsupported": {
+      "message": "OpenCode モデル {model} は、{feature} に必要な {capability} をサポートしていません。対応しているモデルで AI タスクを再構成してください。"
+    },
+    "model_incompatible": {
+      "message": "OpenCode モデル {model} は、このプロファイルでは {feature} を処理できません。互換性のあるモデルで AI タスクを再構成してください。"
+    }
+  },
+  "config_subentries": {
+    "conversation": {
+      "entry_type": "会話エージェント",
+      "initiate_flow": {
+        "user": "会話エージェントを追加",
+        "reconfigure": "会話エージェントを再構成する"
+      },
+      "step": {
+        "init": {
+          "title": "会話エージェント",
+          "data": {
+            "name": "名前",
+            "model": "モデル",
+            "llm_hass_api": "Home Assistant ツール",
+            "prompt": "指示"
+          },
+          "data_description": {
+            "model": "会話をサポートするモデルのみが表示されます。[OpenCode のモデルを見る]({models_url})。",
+            "llm_hass_api": "デバイス制御: 音声アシスタントに公開しているエンティティの照会と操作を行います。Home Assistant: オートメーションや統合など、Home Assistant 自体を管理します。公開されていないエンティティにもアクセスするため、管理者専用です。何も選択しない場合、エージェントはツールを使用できません。",
+            "prompt": "空欄の場合は Home Assistant のデフォルトを使用します。テンプレートを使用できます。"
+          }
+        },
+        "init_partial": {
+          "title": "会話エージェント",
+          "description": "OpenCode がまだ機能の詳細を報告していないため、一部のモデルが表示されていません。",
+          "data": {
+            "name": "名前",
+            "model": "モデル",
+            "llm_hass_api": "Home Assistant ツール",
+            "prompt": "指示"
+          },
+          "data_description": {
+            "model": "会話をサポートするモデルのみが表示されます。[OpenCode のモデルを見る]({models_url})。",
+            "llm_hass_api": "デバイス制御: 音声アシスタントに公開しているエンティティの照会と操作を行います。Home Assistant: オートメーションや統合など、Home Assistant 自体を管理します。公開されていないエンティティにもアクセスするため、管理者専用です。何も選択しない場合、エージェントはツールを使用できません。",
+            "prompt": "空欄の場合は Home Assistant のデフォルトを使用します。テンプレートを使用できます。"
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "このプロファイルの読み込みに失敗しました。プロファイルに表示されているエラーを解決してから、会話エージェントを追加してください。",
+        "reconfigure_successful": "会話エージェントを更新しました。",
+        "unsupported": "この Go プロファイルでは会話が無効になっています。有効にするには、ワークロードが Go クライアント規約を満たしている場合に、プロファイルを再構成して「Go コーディング用途の確認」を選択してください。",
+        "no_models": "このプロファイルのモデル一覧には、会話をサポートするモデルがありません。後でもう一度お試しください。",
+        "reauth_required": "OpenCode がこのプロファイルの API キーを拒否しました。再認証を完了してから、もう一度お試しください。",
+        "permission": "このキーには「Models › Request」権限がありません。Console で追加してから、もう一度お試しください。",
+        "entitlement": "このキーのワークスペースには、選択したプランに必要なサブスクリプションがありません。",
+        "forbidden": "OpenCode がこのキーによるモデル一覧のリクエストを拒否しました。キーのスコープとプロファイルのプランを確認してください。",
+        "budget": "アカウントの予算またはクレジットを使い切りました。Console でクレジットを追加するか、予算を引き上げてください。",
+        "rate_limited": "OpenCode がこのキーのレートを制限しています。しばらく待ってから、もう一度お試しください。",
+        "cannot_connect": "OpenCode に接続できませんでした。ネットワーク接続を確認して、もう一度お試しください。",
+        "unknown": "モデル一覧の読み込み中に予期しないエラーが発生しました。詳細は Home Assistant のログを確認してください。",
+        "invalid_catalog": "OpenCode が、この統合で読み取れないモデル一覧を返しました。後でもう一度お試しください。",
+        "incomplete_catalog": "このプロファイルのモデル一覧には、会話に必要な機能の詳細が不足しています。後でもう一度お試しください。",
+        "profile_changed": "フォームを開いている間にこのプロファイルのキーが変更されました。フォームを開き直してモデルを選択してください。"
+      },
+      "error": {
+        "model_not_supported": "このモデルは、このプロファイルでは会話用に提供されていません。",
+        "model_capabilities_incomplete": "このプロファイルのモデル一覧には、選択したモデルがツールをサポートしているかどうかが記載されていません。別のモデルを選択するか、Home Assistant ツールの選択を解除してください。",
+        "tools_not_supported": "このモデルはツールの使用を明示していません。別のモデルを選択するか、Home Assistant ツールの選択を解除してください。"
+      }
+    },
+    "text_task": {
+      "entry_type": "テキストタスク",
+      "initiate_flow": {
+        "user": "テキストタスクを追加",
+        "reconfigure": "テキストタスクを再構成する"
+      },
+      "step": {
+        "init": {
+          "title": "テキストタスク",
+          "data": {
+            "name": "名前",
+            "model": "モデル",
+            "prompt": "指示"
+          },
+          "data_description": {
+            "model": "テキストタスクをサポートするモデルのみが表示されます。[OpenCode のモデルを見る]({models_url})。",
+            "prompt": "各リクエストにプレーンテキストとして追加されます。テンプレートは展開されません。"
+          }
+        },
+        "init_partial": {
+          "title": "テキストタスク",
+          "description": "OpenCode がまだ機能の詳細を報告していないため、一部のモデルが表示されていません。",
+          "data": {
+            "name": "名前",
+            "model": "モデル",
+            "prompt": "指示"
+          },
+          "data_description": {
+            "model": "テキストタスクをサポートするモデルのみが表示されます。[OpenCode のモデルを見る]({models_url})。",
+            "prompt": "各リクエストにプレーンテキストとして追加されます。テンプレートは展開されません。"
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "このプロファイルの読み込みに失敗しました。プロファイルに表示されているエラーを解決してから、テキストタスクを追加してください。",
+        "reconfigure_successful": "テキストタスクを更新しました。",
+        "unsupported": "この Go プロファイルではテキストタスクが無効になっています。有効にするには、ワークロードが Go クライアント規約を満たしている場合に、プロファイルを再構成して「Go コーディング用途の確認」を選択してください。",
+        "no_models": "このプロファイルのモデル一覧には、テキストタスクをサポートするモデルがありません。後でもう一度お試しください。",
+        "reauth_required": "OpenCode がこのプロファイルの API キーを拒否しました。再認証を完了してから、もう一度お試しください。",
+        "permission": "このキーには「Models › Request」権限がありません。Console で追加してから、もう一度お試しください。",
+        "entitlement": "このキーのワークスペースには、選択したプランに必要なサブスクリプションがありません。",
+        "forbidden": "OpenCode がこのキーによるモデル一覧のリクエストを拒否しました。キーのスコープとプロファイルのプランを確認してください。",
+        "budget": "アカウントの予算またはクレジットを使い切りました。Console でクレジットを追加するか、予算を引き上げてください。",
+        "rate_limited": "OpenCode がこのキーのレートを制限しています。しばらく待ってから、もう一度お試しください。",
+        "cannot_connect": "OpenCode に接続できませんでした。ネットワーク接続を確認して、もう一度お試しください。",
+        "unknown": "モデル一覧の読み込み中に予期しないエラーが発生しました。詳細は Home Assistant のログを確認してください。",
+        "invalid_catalog": "OpenCode が、この統合で読み取れないモデル一覧を返しました。後でもう一度お試しください。",
+        "incomplete_catalog": "このプロファイルのモデル一覧には、テキストタスクに必要な機能の詳細が不足しています。後でもう一度お試しください。",
+        "profile_changed": "フォームを開いている間にこのプロファイルのキーが変更されました。フォームを開き直してモデルを選択してください。"
+      },
+      "error": {
+        "model_not_supported": "このモデルは、このプロファイルではテキストタスク用に提供されていません。"
+      }
+    },
+    "decision": {
+      "entry_type": "判定タスク",
+      "initiate_flow": {
+        "user": "判定タスクを追加",
+        "reconfigure": "判定タスクを再構成する"
+      },
+      "step": {
+        "init": {
+          "title": "判定タスク",
+          "data": {
+            "name": "名前",
+            "model": "モデル"
+          },
+          "data_description": {
+            "model": "判定をサポートするモデルのみが表示されます。[OpenCode のモデルを見る]({models_url})。"
+          }
+        },
+        "init_partial": {
+          "title": "判定タスク",
+          "description": "OpenCode がまだ機能の詳細を報告していないため、一部のモデルが表示されていません。",
+          "data": {
+            "name": "名前",
+            "model": "モデル"
+          },
+          "data_description": {
+            "model": "判定をサポートするモデルのみが表示されます。[OpenCode のモデルを見る]({models_url})。"
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "このプロファイルの読み込みに失敗しました。プロファイルに表示されているエラーを解決してから、判定タスクを追加してください。",
+        "reconfigure_successful": "判定タスクを更新しました。",
+        "unsupported": "このプロファイルのプランでは判定タスクを使用できません。",
+        "no_models": "このプロファイルのモデル一覧には、判定をサポートするモデルがありません。後でもう一度お試しください。",
+        "reauth_required": "OpenCode がこのプロファイルの API キーを拒否しました。再認証を完了してから、もう一度お試しください。",
+        "permission": "このキーには「Models › Request」権限がありません。Console で追加してから、もう一度お試しください。",
+        "entitlement": "このキーのワークスペースには、選択したプランに必要なサブスクリプションがありません。",
+        "forbidden": "OpenCode がこのキーによるモデル一覧のリクエストを拒否しました。キーのスコープとプロファイルのプランを確認してください。",
+        "budget": "アカウントの予算またはクレジットを使い切りました。Console でクレジットを追加するか、予算を引き上げてください。",
+        "rate_limited": "OpenCode がこのキーのレートを制限しています。しばらく待ってから、もう一度お試しください。",
+        "cannot_connect": "OpenCode に接続できませんでした。ネットワーク接続を確認して、もう一度お試しください。",
+        "unknown": "モデル一覧の読み込み中に予期しないエラーが発生しました。詳細は Home Assistant のログを確認してください。",
+        "invalid_catalog": "OpenCode が、この統合で読み取れないモデル一覧を返しました。後でもう一度お試しください。",
+        "incomplete_catalog": "このプロファイルのモデル一覧には、判定に必要な機能の詳細が不足しています。後でもう一度お試しください。",
+        "profile_changed": "フォームを開いている間にこのプロファイルのキーが変更されました。フォームを開き直してモデルを選択してください。"
+      },
+      "error": {
+        "model_not_supported": "このモデルは、このプロファイルでは判定用に提供されていません。"
+      }
+    },
+    "image_task": {
+      "entry_type": "画像タスク",
+      "initiate_flow": {
+        "user": "画像タスクを追加",
+        "reconfigure": "画像タスクを再構成する"
+      },
+      "step": {
+        "init": {
+          "title": "画像タスク",
+          "description": "画像タスクは参照画像を受け付けません。",
+          "data": {
+            "name": "名前",
+            "model": "モデル"
+          },
+          "data_description": {
+            "model": "画像生成をサポートするモデルのみが表示されます。[OpenCode のモデルを見る]({models_url})。"
+          }
+        },
+        "init_partial": {
+          "title": "画像タスク",
+          "description": "画像タスクは参照画像を受け付けません。OpenCode がまだ機能の詳細を報告していないため、一部のモデルが表示されていません。",
+          "data": {
+            "name": "名前",
+            "model": "モデル"
+          },
+          "data_description": {
+            "model": "画像生成をサポートするモデルのみが表示されます。[OpenCode のモデルを見る]({models_url})。"
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "このプロファイルの読み込みに失敗しました。プロファイルに表示されているエラーを解決してから、画像タスクを追加してください。",
+        "reconfigure_successful": "画像タスクを更新しました。",
+        "unsupported": "画像タスクには従量課金プロファイルが必要です。従量課金プロファイルを追加または選択してください。",
+        "no_models": "このプロファイルのモデル一覧には、画像生成をサポートするモデルがありません。後でもう一度お試しください。",
+        "reauth_required": "OpenCode がこのプロファイルの API キーを拒否しました。再認証を完了してから、もう一度お試しください。",
+        "permission": "このキーには「Models › Request」権限がありません。Console で追加してから、もう一度お試しください。",
+        "entitlement": "このキーのワークスペースには、選択したプランに必要なサブスクリプションがありません。",
+        "forbidden": "OpenCode がこのキーによるモデル一覧のリクエストを拒否しました。キーのスコープとプロファイルのプランを確認してください。",
+        "budget": "アカウントの予算またはクレジットを使い切りました。Console でクレジットを追加するか、予算を引き上げてください。",
+        "rate_limited": "OpenCode がこのキーのレートを制限しています。しばらく待ってから、もう一度お試しください。",
+        "cannot_connect": "OpenCode に接続できませんでした。ネットワーク接続を確認して、もう一度お試しください。",
+        "unknown": "モデル一覧の読み込み中に予期しないエラーが発生しました。詳細は Home Assistant のログを確認してください。",
+        "invalid_catalog": "OpenCode が、この統合で読み取れないモデル一覧を返しました。後でもう一度お試しください。",
+        "incomplete_catalog": "このプロファイルのモデル一覧には、画像生成に必要な機能の詳細が不足しています。後でもう一度お試しください。",
+        "profile_changed": "フォームを開いている間にこのプロファイルのキーが変更されました。フォームを開き直してモデルを選択してください。"
+      },
+      "error": {
+        "model_not_supported": "このモデルは、このプロファイルでは画像生成用に提供されていません。"
+      }
+    }
+  },
+  "selector": {
+    "plan": {
+      "options": {
+        "payg": "従量課金",
+        "go": "OpenCode Go (コーディングプラン)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "rolling_usage": {
+        "name": "5時間の使用量"
+      },
+      "weekly_usage": {
+        "name": "週間使用量"
+      },
+      "monthly_usage": {
+        "name": "月間使用量"
+      },
+      "rolling_reset": {
+        "name": "5時間の使用量リセット"
+      },
+      "weekly_reset": {
+        "name": "週間使用量リセット"
+      },
+      "monthly_reset": {
+        "name": "月間使用量リセット"
+      }
+    },
+    "binary_sensor": {
+      "usage_limit_reached": {
+        "name": "使用上限に到達"
+      }
+    }
+  },
+  "issues": {
+    "model_unavailable": {
+      "title": "モデル {model} は利用できなくなりました",
+      "description": "OpenCode はモデル {model} を一覧に掲載しなくなりました。このモデルは {profile} プロファイルの {subentry} で使用されています。このモデルへのリクエストは失敗します。{subentry} を再構成して、別のモデルを選択してください。"
+    }
+  }
+}

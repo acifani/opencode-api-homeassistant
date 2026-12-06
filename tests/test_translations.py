@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import string
 from pathlib import Path
 
@@ -25,6 +26,10 @@ TRANSLATIONS: dict[str, dict[str, dict[str, str]]] = json.loads(
 )
 EXCEPTIONS = TRANSLATIONS["exceptions"]
 ISSUES = TRANSLATIONS["issues"]
+LOCALES = sorted(
+    path for path in (COMPONENT / "translations").glob("*.json") if path.stem != "en"
+)
+LINK = re.compile(r"\]\((\{\w+\})\)")
 
 
 def _placeholders(message: str) -> set[str]:
@@ -107,6 +112,34 @@ def test_issue_key_is_defined_with_matching_placeholders(
 @pytest.mark.parametrize("key", sorted(set(_PROVIDER_ERROR_KEYS.values())))
 def test_provider_error_keys_are_defined_without_placeholders(key: str) -> None:
     assert _placeholders(EXCEPTIONS[key]["message"]) == set()
+
+
+def _flatten(node: object, path: str = "") -> dict[str, str]:
+    if isinstance(node, str):
+        return {path: node}
+    assert isinstance(node, dict)
+    return {
+        leaf: text
+        for key, child in node.items()
+        for leaf, text in _flatten(child, f"{path}.{key}" if path else key).items()
+    }
+
+
+EN_STRINGS = _flatten(TRANSLATIONS)
+
+
+def test_locales_are_present() -> None:
+    assert LOCALES
+
+
+@pytest.mark.parametrize("path", LOCALES, ids=lambda path: path.stem)
+def test_locale_mirrors_english(path: Path) -> None:
+    strings = _flatten(json.loads(path.read_text(encoding="utf-8")))
+    assert strings.keys() == EN_STRINGS.keys()
+    for key, english in EN_STRINGS.items():
+        assert _placeholders(strings[key]) == _placeholders(english), key
+        assert LINK.findall(strings[key]) == LINK.findall(english), key
+        assert strings[key].strip(), key
 
 
 def test_exception_messages_end_with_a_period() -> None:

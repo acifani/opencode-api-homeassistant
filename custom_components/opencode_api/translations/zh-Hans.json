@@ -1,0 +1,408 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "OpenCode API 配置档案",
+        "description": "OpenCode 将 Go 设计为供编程代理使用，因此 Go 的聊天和文本任务可能超出其预期用途。请参阅 [Go 客户端规则]({go_rules_url})和 [Console 条款]({terms_url})。决策任务无需此确认即可在 Go 上使用。\n\n如果您在 Console 中启用 Extra Usage（额外用量），即使是 Go 配置档案也可能消耗 Console 额度。",
+        "data": {
+          "name": "配置档案名称",
+          "api_key": "API 密钥",
+          "plan": "套餐",
+          "go_chat_ack": "Go 编程用途确认"
+        },
+        "data_description": {
+          "api_key": "请使用具有 Models › Request 权限的 Console API 密钥，该权限也涵盖列出模型。",
+          "plan": "按量付费会消耗 Console 额度。Go 使用您编程套餐的限额。",
+          "go_chat_ack": "我了解 OpenCode 将 Go 设计为供编程代理使用，我在 Home Assistant 中的聊天和文本用途可能超出其预期用途。"
+        }
+      },
+      "reconfigure": {
+        "title": "重新配置 OpenCode API 配置档案",
+        "description": "如需更改套餐，请添加新的配置档案。",
+        "data": {
+          "name": "配置档案名称",
+          "api_key": "API 密钥",
+          "go_chat_ack": "Go 编程用途确认"
+        },
+        "data_description": {
+          "api_key": "请使用具有 Models › Request 权限的 Console API 密钥，该权限也涵盖列出模型。留空则保留当前密钥。",
+          "go_chat_ack": "我了解 OpenCode 将 Go 设计为供编程代理使用，我在 Home Assistant 中的聊天和文本用途可能超出其预期用途。"
+        }
+      },
+      "reauth_confirm": {
+        "title": "重新认证 OpenCode API",
+        "description": "OpenCode 拒绝了 {name} 的密钥。请为此配置档案输入新的 Console API 密钥。",
+        "data": {
+          "api_key": "API 密钥"
+        },
+        "data_description": {
+          "api_key": "请使用具有 Models › Request 权限的 Console API 密钥，该权限也涵盖列出模型。"
+        }
+      }
+    },
+    "error": {
+      "invalid_api_key": "OpenCode 拒绝了此 API 密钥。请检查它是否仍然有效。",
+      "permission": "此密钥缺少 Models › Request 权限。请在 Console 中添加。",
+      "entitlement": "此密钥所属的工作区没有所选套餐需要的订阅。",
+      "forbidden": "OpenCode 拒绝了此密钥的请求。请检查密钥的权限范围和所选套餐。",
+      "budget": "账户的预算或额度已用尽。请在 Console 中充值或提高预算。",
+      "rate_limited": "OpenCode 正在对此密钥限速。请稍候再试。",
+      "cannot_connect": "无法连接到 OpenCode。请检查您的网络连接后重试。",
+      "invalid_catalog": "OpenCode 返回的模型列表无法被此集成读取。请稍后再试。",
+      "unknown": "意外错误。请查看 Home Assistant 日志了解详情。"
+    },
+    "abort": {
+      "already_configured": "此 API 密钥和套餐已在另一个配置档案中配置。",
+      "reauth_successful": "重新认证成功。",
+      "reconfigure_successful": "配置档案已更新。",
+      "subentries_not_supported": "这些子条目需要此配置档案将不再允许的功能：{subentries}。请先删除它们，再取消确认。"
+    }
+  },
+  "exceptions": {
+    "invalid_api_key": {
+      "message": "OpenCode 拒绝了此 API 密钥。请替换为有效的密钥。"
+    },
+    "permission": {
+      "message": "此密钥缺少 Models › Request 权限。请在 Console 中添加。"
+    },
+    "entitlement": {
+      "message": "此密钥所属的工作区没有所选套餐需要的订阅。"
+    },
+    "forbidden": {
+      "message": "OpenCode 拒绝了请求。请检查密钥的权限范围和所选套餐。"
+    },
+    "budget": {
+      "message": "账户的预算或额度已用尽。请在 Console 中充值或提高预算，然后重试。"
+    },
+    "rate_limited": {
+      "message": "OpenCode 正在对此密钥限速。请稍候再试。"
+    },
+    "cannot_connect": {
+      "message": "无法连接到 OpenCode。请检查您的网络连接后重试。"
+    },
+    "invalid_catalog": {
+      "message": "OpenCode 返回的模型列表无法被此集成读取。请稍后再试。"
+    },
+    "invalid_response": {
+      "message": "OpenCode 返回的响应无法被此集成使用。请重试。"
+    },
+    "invalid_completion": {
+      "message": "OpenCode 返回的聊天回复无法被此集成使用。请重试。"
+    },
+    "invalid_json": {
+      "message": "OpenCode 返回的数据不是有效的 JSON。请重试。"
+    },
+    "invalid_structure": {
+      "message": "OpenCode 返回的数据与请求的结构不符。请重试。"
+    },
+    "invalid_image": {
+      "message": "OpenCode 返回的图像数据无法被此集成使用。请重试。"
+    },
+    "invalid_answer": {
+      "message": "OpenCode 为问题 {question} 返回的回答与该问题不符。请重试。"
+    },
+    "missing_answer": {
+      "message": "OpenCode 未返回问题 {question} 的回答。请重试。"
+    },
+    "question_refused": {
+      "message": "OpenCode 拒绝回答问题 {question}。"
+    },
+    "image_references_unsupported": {
+      "message": "OpenCode 图像生成不支持参考图像。"
+    },
+    "image_unreadable": {
+      "message": "某个图像附件为空或无法读取。"
+    },
+    "image_too_large": {
+      "message": "图像附件超出了上传大小限制。"
+    },
+    "too_many_images": {
+      "message": "OpenCode 每个请求最多接受 {limit} 个图像附件。"
+    },
+    "unsupported_image_type": {
+      "message": "所选的 OpenCode 模型不支持 {mime_type} 附件。"
+    },
+    "tool_loop_limit": {
+      "message": "OpenCode 未能在 {limit} 轮内完成工具调用。"
+    },
+    "conversation_model_unavailable": {
+      "message": "在 {plan} 套餐下，模型 {model} 已无法为此对话代理提供所请求的工具和附件支持。请为该代理重新配置其他模型。"
+    },
+    "conversation_no_model": {
+      "message": "此配置档案中没有可处理此对话请求的 OpenCode 模型。请检查该代理所选的工具和附件。"
+    },
+    "model_absent": {
+      "message": "OpenCode 模型 {model} 不在此配置档案的模型列表中，因此无法运行 {feature}。请为人工智能任务重新配置可用的模型，或在 OpenCode 重新提供该模型后再试。"
+    },
+    "model_incomplete": {
+      "message": "OpenCode 模型列表中模型 {model} 的能力信息不足，无法运行 {feature}。请稍后再试，或为人工智能任务重新配置已声明该能力的模型。"
+    },
+    "model_capability_unpublished": {
+      "message": "OpenCode 模型列表未说明模型 {model} 是否支持 {capability}。请稍后再试，或为人工智能任务重新配置已声明该能力的模型。"
+    },
+    "model_capability_unsupported": {
+      "message": "OpenCode 模型 {model} 不支持用于 {feature} 的 {capability}。请为人工智能任务重新配置支持该能力的模型。"
+    },
+    "model_incompatible": {
+      "message": "OpenCode 模型 {model} 无法在此配置档案上处理 {feature}。请为人工智能任务重新配置兼容的模型。"
+    }
+  },
+  "config_subentries": {
+    "conversation": {
+      "entry_type": "对话代理",
+      "initiate_flow": {
+        "user": "添加对话代理",
+        "reconfigure": "重新配置对话代理"
+      },
+      "step": {
+        "init": {
+          "title": "对话代理",
+          "data": {
+            "name": "名称",
+            "model": "模型",
+            "llm_hass_api": "Home Assistant 工具",
+            "prompt": "指导"
+          },
+          "data_description": {
+            "model": "列表仅显示声明支持对话的模型。[浏览 OpenCode 模型]({models_url})。",
+            "llm_hass_api": "Device control：查询和控制向语音助手公开的实体。Home Assistant：管理 Home Assistant 本身，例如自动化和集成。它可以访问未公开的实体，仅供管理员使用。如果不选择任何项，代理将没有工具。",
+            "prompt": "留空则使用 Home Assistant 的默认设置。可以使用模板。"
+          }
+        },
+        "init_partial": {
+          "title": "对话代理",
+          "description": "部分模型未列出，因为 OpenCode 尚未报告其能力信息。",
+          "data": {
+            "name": "名称",
+            "model": "模型",
+            "llm_hass_api": "Home Assistant 工具",
+            "prompt": "指导"
+          },
+          "data_description": {
+            "model": "列表仅显示声明支持对话的模型。[浏览 OpenCode 模型]({models_url})。",
+            "llm_hass_api": "Device control：查询和控制向语音助手公开的实体。Home Assistant：管理 Home Assistant 本身，例如自动化和集成。它可以访问未公开的实体，仅供管理员使用。如果不选择任何项，代理将没有工具。",
+            "prompt": "留空则使用 Home Assistant 的默认设置。可以使用模板。"
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "此配置档案加载失败。请修复配置档案上显示的错误，然后再添加对话代理。",
+        "reconfigure_successful": "对话代理已更新。",
+        "unsupported": "此 Go 配置档案已禁用对话。如需启用，请重新配置该配置档案并勾选 Go 编程用途确认，前提是您的用途符合 Go 客户端规则。",
+        "no_models": "此配置档案的模型列表中没有支持对话的模型。请稍后再试。",
+        "reauth_required": "OpenCode 拒绝了此配置档案的 API 密钥。请完成重新认证提示，然后重试。",
+        "permission": "此密钥缺少 Models › Request 权限。请在 Console 中添加，然后重试。",
+        "entitlement": "此密钥所属的工作区没有所选套餐需要的订阅。",
+        "forbidden": "OpenCode 拒绝了此密钥的模型列表请求。请检查密钥的权限范围和配置档案的套餐。",
+        "budget": "账户的预算或额度已用尽。请在 Console 中充值或提高预算。",
+        "rate_limited": "OpenCode 正在对此密钥限速。请稍候再试。",
+        "cannot_connect": "无法连接到 OpenCode。请检查您的网络连接后重试。",
+        "unknown": "加载模型列表时发生意外错误。请查看 Home Assistant 日志了解详情。",
+        "invalid_catalog": "OpenCode 返回的模型列表无法被此集成读取。请稍后再试。",
+        "incomplete_catalog": "此配置档案的模型列表缺少足够的对话能力信息。请稍后再试。",
+        "profile_changed": "表单打开期间此配置档案的密钥已更改。请重新打开表单以选择模型。"
+      },
+      "error": {
+        "model_not_supported": "此配置档案未提供此模型用于对话。",
+        "model_capabilities_incomplete": "此配置档案的模型列表未说明所选模型是否支持工具。请选择其他模型或清除 Home Assistant 工具。",
+        "tools_not_supported": "此模型未声明支持工具调用。请选择其他模型或清除 Home Assistant 工具。"
+      }
+    },
+    "text_task": {
+      "entry_type": "文本任务",
+      "initiate_flow": {
+        "user": "添加文本任务",
+        "reconfigure": "重新配置文本任务"
+      },
+      "step": {
+        "init": {
+          "title": "文本任务",
+          "data": {
+            "name": "名称",
+            "model": "模型",
+            "prompt": "指导"
+          },
+          "data_description": {
+            "model": "列表仅显示声明支持文本任务的模型。[浏览 OpenCode 模型]({models_url})。",
+            "prompt": "以纯文本形式添加到每个请求中。不会渲染模板。"
+          }
+        },
+        "init_partial": {
+          "title": "文本任务",
+          "description": "部分模型未列出，因为 OpenCode 尚未报告其能力信息。",
+          "data": {
+            "name": "名称",
+            "model": "模型",
+            "prompt": "指导"
+          },
+          "data_description": {
+            "model": "列表仅显示声明支持文本任务的模型。[浏览 OpenCode 模型]({models_url})。",
+            "prompt": "以纯文本形式添加到每个请求中。不会渲染模板。"
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "此配置档案加载失败。请修复配置档案上显示的错误，然后再添加文本任务。",
+        "reconfigure_successful": "文本任务已更新。",
+        "unsupported": "此 Go 配置档案已禁用文本任务。如需启用，请重新配置该配置档案并勾选 Go 编程用途确认，前提是您的用途符合 Go 客户端规则。",
+        "no_models": "此配置档案的模型列表中没有支持文本任务的模型。请稍后再试。",
+        "reauth_required": "OpenCode 拒绝了此配置档案的 API 密钥。请完成重新认证提示，然后重试。",
+        "permission": "此密钥缺少 Models › Request 权限。请在 Console 中添加，然后重试。",
+        "entitlement": "此密钥所属的工作区没有所选套餐需要的订阅。",
+        "forbidden": "OpenCode 拒绝了此密钥的模型列表请求。请检查密钥的权限范围和配置档案的套餐。",
+        "budget": "账户的预算或额度已用尽。请在 Console 中充值或提高预算。",
+        "rate_limited": "OpenCode 正在对此密钥限速。请稍候再试。",
+        "cannot_connect": "无法连接到 OpenCode。请检查您的网络连接后重试。",
+        "unknown": "加载模型列表时发生意外错误。请查看 Home Assistant 日志了解详情。",
+        "invalid_catalog": "OpenCode 返回的模型列表无法被此集成读取。请稍后再试。",
+        "incomplete_catalog": "此配置档案的模型列表缺少足够的文本任务能力信息。请稍后再试。",
+        "profile_changed": "表单打开期间此配置档案的密钥已更改。请重新打开表单以选择模型。"
+      },
+      "error": {
+        "model_not_supported": "此配置档案未提供此模型用于文本任务。"
+      }
+    },
+    "decision": {
+      "entry_type": "决策任务",
+      "initiate_flow": {
+        "user": "添加决策任务",
+        "reconfigure": "重新配置决策任务"
+      },
+      "step": {
+        "init": {
+          "title": "决策任务",
+          "data": {
+            "name": "名称",
+            "model": "模型"
+          },
+          "data_description": {
+            "model": "列表仅显示声明支持决策的模型。[浏览 OpenCode 模型]({models_url})。"
+          }
+        },
+        "init_partial": {
+          "title": "决策任务",
+          "description": "部分模型未列出，因为 OpenCode 尚未报告其能力信息。",
+          "data": {
+            "name": "名称",
+            "model": "模型"
+          },
+          "data_description": {
+            "model": "列表仅显示声明支持决策的模型。[浏览 OpenCode 模型]({models_url})。"
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "此配置档案加载失败。请修复配置档案上显示的错误，然后再添加决策任务。",
+        "reconfigure_successful": "决策任务已更新。",
+        "unsupported": "此配置档案的套餐不允许决策任务。",
+        "no_models": "此配置档案的模型列表中没有支持决策的模型。请稍后再试。",
+        "reauth_required": "OpenCode 拒绝了此配置档案的 API 密钥。请完成重新认证提示，然后重试。",
+        "permission": "此密钥缺少 Models › Request 权限。请在 Console 中添加，然后重试。",
+        "entitlement": "此密钥所属的工作区没有所选套餐需要的订阅。",
+        "forbidden": "OpenCode 拒绝了此密钥的模型列表请求。请检查密钥的权限范围和配置档案的套餐。",
+        "budget": "账户的预算或额度已用尽。请在 Console 中充值或提高预算。",
+        "rate_limited": "OpenCode 正在对此密钥限速。请稍候再试。",
+        "cannot_connect": "无法连接到 OpenCode。请检查您的网络连接后重试。",
+        "unknown": "加载模型列表时发生意外错误。请查看 Home Assistant 日志了解详情。",
+        "invalid_catalog": "OpenCode 返回的模型列表无法被此集成读取。请稍后再试。",
+        "incomplete_catalog": "此配置档案的模型列表缺少足够的决策能力信息。请稍后再试。",
+        "profile_changed": "表单打开期间此配置档案的密钥已更改。请重新打开表单以选择模型。"
+      },
+      "error": {
+        "model_not_supported": "此配置档案未提供此模型用于决策。"
+      }
+    },
+    "image_task": {
+      "entry_type": "图像任务",
+      "initiate_flow": {
+        "user": "添加图像任务",
+        "reconfigure": "重新配置图像任务"
+      },
+      "step": {
+        "init": {
+          "title": "图像任务",
+          "description": "图像任务不接受参考图像。",
+          "data": {
+            "name": "名称",
+            "model": "模型"
+          },
+          "data_description": {
+            "model": "列表仅显示声明支持图像生成的模型。[浏览 OpenCode 模型]({models_url})。"
+          }
+        },
+        "init_partial": {
+          "title": "图像任务",
+          "description": "图像任务不接受参考图像。部分模型未列出，因为 OpenCode 尚未报告其能力信息。",
+          "data": {
+            "name": "名称",
+            "model": "模型"
+          },
+          "data_description": {
+            "model": "列表仅显示声明支持图像生成的模型。[浏览 OpenCode 模型]({models_url})。"
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "此配置档案加载失败。请修复配置档案上显示的错误，然后再添加图像任务。",
+        "reconfigure_successful": "图像任务已更新。",
+        "unsupported": "图像任务需要按量付费配置档案。请添加或选择一个按量付费配置档案。",
+        "no_models": "此配置档案的模型列表中没有支持图像生成的模型。请稍后再试。",
+        "reauth_required": "OpenCode 拒绝了此配置档案的 API 密钥。请完成重新认证提示，然后重试。",
+        "permission": "此密钥缺少 Models › Request 权限。请在 Console 中添加，然后重试。",
+        "entitlement": "此密钥所属的工作区没有所选套餐需要的订阅。",
+        "forbidden": "OpenCode 拒绝了此密钥的模型列表请求。请检查密钥的权限范围和配置档案的套餐。",
+        "budget": "账户的预算或额度已用尽。请在 Console 中充值或提高预算。",
+        "rate_limited": "OpenCode 正在对此密钥限速。请稍候再试。",
+        "cannot_connect": "无法连接到 OpenCode。请检查您的网络连接后重试。",
+        "unknown": "加载模型列表时发生意外错误。请查看 Home Assistant 日志了解详情。",
+        "invalid_catalog": "OpenCode 返回的模型列表无法被此集成读取。请稍后再试。",
+        "incomplete_catalog": "此配置档案的模型列表缺少足够的图像生成能力信息。请稍后再试。",
+        "profile_changed": "表单打开期间此配置档案的密钥已更改。请重新打开表单以选择模型。"
+      },
+      "error": {
+        "model_not_supported": "此配置档案未提供此模型用于图像生成。"
+      }
+    }
+  },
+  "selector": {
+    "plan": {
+      "options": {
+        "payg": "按量付费",
+        "go": "OpenCode Go（编程套餐）"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "rolling_usage": {
+        "name": "5 小时用量"
+      },
+      "weekly_usage": {
+        "name": "每周用量"
+      },
+      "monthly_usage": {
+        "name": "每月用量"
+      },
+      "rolling_reset": {
+        "name": "5 小时用量重置"
+      },
+      "weekly_reset": {
+        "name": "每周用量重置"
+      },
+      "monthly_reset": {
+        "name": "每月用量重置"
+      }
+    },
+    "binary_sensor": {
+      "usage_limit_reached": {
+        "name": "已达用量上限"
+      }
+    }
+  },
+  "issues": {
+    "model_unavailable": {
+      "title": "模型 {model} 已不可用",
+      "description": "OpenCode 不再列出模型 {model}，而 {profile} 配置档案中的 {subentry} 正在使用该模型。对它的请求将会失败。请重新配置 {subentry} 并选择其他模型。"
+    }
+  }
+}
