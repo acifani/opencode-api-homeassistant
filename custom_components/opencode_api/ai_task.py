@@ -99,9 +99,9 @@ class OpenCodeAITaskEntity(ai_task.AITaskEntity):
         return prompt if isinstance(prompt, str) and prompt.strip() else None
 
     async def _async_refresh_catalog(self, runtime: RuntimeData) -> Catalog:
-        """Read the catalog once to verify a model the setup snapshot lacks."""
+        """Read the catalog once to verify a model the current snapshot lacks."""
         try:
-            return Catalog.from_response(
+            catalog = Catalog.from_response(
                 await runtime.client.async_models(), plan=runtime.plan
             )
         except OpenCodeError as err:
@@ -110,13 +110,16 @@ class OpenCodeAITaskEntity(ai_task.AITaskEntity):
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="invalid_catalog"
             ) from err
+        if runtime.catalog_coordinator is not None and not catalog.is_empty:
+            runtime.catalog_coordinator.async_set_updated_data(catalog)
+        return catalog
 
     async def _async_resolve(
         self, runtime: RuntimeData, feature: str, **requirements: bool
     ) -> tuple[Catalog, ModelRecord]:
         """Verify the configured model for one task and return its record.
 
-        The setup snapshot is used while it proves the model. A model that is
+        The current snapshot is used while it proves the model. A model that is
         absent, incomplete, or incompatible in that snapshot triggers at most one
         fresh, keyed catalog read for this task; the profile and the configured
         model are never changed. A known optional capability mismatch on an

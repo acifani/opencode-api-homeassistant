@@ -43,6 +43,7 @@ from custom_components.opencode_api.const import (
     CONF_PLAN,
     CONF_PROMPT,
     DOMAIN,
+    MODELS_PAGE_URLS,
     PLAN_GO,
     PLAN_PAYG,
     SUBENTRY_CONVERSATION,
@@ -988,6 +989,45 @@ async def test_go_picker_uses_the_go_catalog(
     assert _get_count(aioclient_mock, GO_MODELS_URL) == 2
     assert _get_count(aioclient_mock, PAYG_MODELS_URL) == 0
     assert post_calls(aioclient_mock) == []
+
+
+@pytest.mark.parametrize("plan", [PLAN_PAYG, PLAN_GO])
+async def test_picker_links_the_plans_model_page(
+    hass: HomeAssistant, model_list: _ModelList, plan: str
+) -> None:
+    entry = _entry(plan=plan, go_chat_ack=True)
+    await _setup(hass, entry)
+
+    result = await _open_add(hass, entry, SUBENTRY_DECISION)
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["description_placeholders"] == {"models_url": MODELS_PAGE_URLS[plan]}
+
+
+async def test_picker_labels_beta_models(
+    hass: HomeAssistant, model_list: _ModelList
+) -> None:
+    model_list.set(
+        _payload(
+            {**_chat("beta-model"), "name": "Beta Model", "status": "beta"},
+            {**_chat("odd-model"), "name": "Odd Model", "status": "unlisted"},
+            {**_chat(CHAT_MODEL_ID), "name": "Stable Model"},
+        )
+    )
+    entry = _entry(plan=PLAN_PAYG)
+    await _setup(hass, entry)
+
+    result = await _open_add(hass, entry, SUBENTRY_CONVERSATION)
+
+    _marker, validator = _model_field(result["data_schema"])
+    assert isinstance(validator, SelectSelector)
+    assert {
+        option["value"]: option["label"] for option in validator.config["options"]
+    } == {
+        "beta-model": "Beta Model (beta)",
+        "odd-model": "Odd Model",
+        CHAT_MODEL_ID: "Stable Model",
+    }
 
 
 async def test_picker_invalid_submit_reuses_the_open_snapshot(

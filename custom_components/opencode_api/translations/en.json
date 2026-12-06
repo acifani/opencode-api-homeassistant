@@ -164,7 +164,7 @@
             "prompt": "Instructions"
           },
           "data_description": {
-            "model": "The list shows only models that advertise conversation support.",
+            "model": "The list shows only models that advertise conversation support. [Browse OpenCode models]({models_url}).",
             "llm_hass_api": "Device control: queries and controls the entities exposed to voice assistants. Home Assistant: manages Home Assistant itself, such as automations and integrations. It reaches entities that are not exposed and is for administrators only. With nothing selected, the agent has no tools.",
             "prompt": "Leave empty to use Home Assistant's default. You can use templates."
           }
@@ -179,7 +179,7 @@
             "prompt": "Instructions"
           },
           "data_description": {
-            "model": "The list shows only models that advertise conversation support.",
+            "model": "The list shows only models that advertise conversation support. [Browse OpenCode models]({models_url}).",
             "llm_hass_api": "Device control: queries and controls the entities exposed to voice assistants. Home Assistant: manages Home Assistant itself, such as automations and integrations. It reaches entities that are not exposed and is for administrators only. With nothing selected, the agent has no tools.",
             "prompt": "Leave empty to use Home Assistant's default. You can use templates."
           }
@@ -223,7 +223,7 @@
             "prompt": "Instructions"
           },
           "data_description": {
-            "model": "The list shows only models that advertise text task support.",
+            "model": "The list shows only models that advertise text task support. [Browse OpenCode models]({models_url}).",
             "prompt": "Added to each request as plain text. Templates are not rendered."
           }
         },
@@ -236,7 +236,7 @@
             "prompt": "Instructions"
           },
           "data_description": {
-            "model": "The list shows only models that advertise text task support.",
+            "model": "The list shows only models that advertise text task support. [Browse OpenCode models]({models_url}).",
             "prompt": "Added to each request as plain text. Templates are not rendered."
           }
         }
@@ -276,7 +276,7 @@
             "model": "Model"
           },
           "data_description": {
-            "model": "The list shows only models that advertise decision support."
+            "model": "The list shows only models that advertise decision support. [Browse OpenCode models]({models_url})."
           }
         },
         "init_partial": {
@@ -287,7 +287,7 @@
             "model": "Model"
           },
           "data_description": {
-            "model": "The list shows only models that advertise decision support."
+            "model": "The list shows only models that advertise decision support. [Browse OpenCode models]({models_url})."
           }
         }
       },
@@ -327,7 +327,7 @@
             "model": "Model"
           },
           "data_description": {
-            "model": "The list shows only models that advertise image generation."
+            "model": "The list shows only models that advertise image generation. [Browse OpenCode models]({models_url})."
           }
         },
         "init_partial": {
@@ -338,7 +338,7 @@
             "model": "Model"
           },
           "data_description": {
-            "model": "The list shows only models that advertise image generation."
+            "model": "The list shows only models that advertise image generation. [Browse OpenCode models]({models_url})."
           }
         }
       },
@@ -397,6 +397,12 @@
       "usage_limit_reached": {
         "name": "Usage limit reached"
       }
+    }
+  },
+  "issues": {
+    "model_unavailable": {
+      "title": "Model {model} is no longer available",
+      "description": "OpenCode no longer lists the model {model}, which {subentry} in the {profile} profile uses. Requests to it will fail. Reconfigure {subentry} and choose another model."
     }
   }
 }

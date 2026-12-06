@@ -32,6 +32,7 @@ class ModelRecord:
     name: str
     protocol: str
     image_input_mime_types: frozenset[str]
+    status: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +47,7 @@ class _Model:
     tools: bool | None
     free: bool
     openai_images: bool | None
+    status: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,6 +168,8 @@ def _parse_model(raw: Any) -> _Model | None:
         ):
             tools = tool_entry["supported"]
 
+    status = raw.get("status")
+
     return _Model(
         id=model_id,
         name=name,
@@ -177,6 +181,7 @@ def _parse_model(raw: Any) -> _Model | None:
         tools=tools,
         free=_is_free(raw.get("cost")),
         openai_images=openai_images,
+        status=status if isinstance(status, str) and status else None,
     )
 
 
@@ -194,6 +199,10 @@ class Catalog:
         self._by_id: dict[str, tuple[_Model, ...]] = {
             model_id: tuple(rows) for model_id, rows in grouped.items()
         }
+
+    @property
+    def is_empty(self) -> bool:
+        return not self._models
 
     @classmethod
     def from_response(cls, payload: Any, *, plan: Plan = PLAN_PAYG) -> Catalog:
@@ -407,6 +416,7 @@ class Catalog:
             name=model.name,
             protocol=rule.protocols[0],
             image_input_mime_types=image_types,
+            status=model.status,
         )
 
 
