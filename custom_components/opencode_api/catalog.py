@@ -66,6 +66,8 @@ class _FeatureRule:
     payg_only: bool = False
     # Routes this integration can call. None accepts any declared route.
     base_urls: frozenset[str] | None = None
+    # Transcription models take audio and may declare no text input at all.
+    required_input: str = "text"
 
 
 _CHAT = _FeatureRule(frozenset({"chat"}), _TEXT_PROTOCOLS, "text")
@@ -83,6 +85,15 @@ _FEATURES: dict[str, _FeatureRule] = {
         base_urls=frozenset(
             {_OPENAI_V1_BASE_URL, _XAI_V1_BASE_URL, _GOOGLE_V1BETA_BASE_URL}
         ),
+    ),
+    # The speech-to-text entity sends WAV, which every voice satellite produces.
+    "stt": _FeatureRule(
+        frozenset({"transcription"}),
+        ("transcriptions",),
+        "text",
+        payg_only=True,
+        base_urls=frozenset({_OPENAI_V1_BASE_URL}),
+        required_input="audio/wav",
     ),
 }
 
@@ -411,7 +422,9 @@ class Catalog:
 
         if model.inputs is None:
             unknown = True
-        elif "text" not in model.inputs:
+        elif rule.required_input not in {
+            normalize_mime_type(item) for item in model.inputs
+        }:
             return ModelStatus.INCOMPATIBLE
 
         if model.outputs is None:

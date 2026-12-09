@@ -368,6 +368,60 @@
       "error": {
         "model_not_supported": "Este modelo no se ofrece para generación de imágenes en este perfil."
       }
+    },
+    "stt": {
+      "entry_type": "Voz a texto",
+      "initiate_flow": {
+        "user": "Añadir voz a texto",
+        "reconfigure": "Volver a configurar voz a texto"
+      },
+      "step": {
+        "init": {
+          "title": "Voz a texto",
+          "data": {
+            "name": "Nombre",
+            "model": "Modelo",
+            "prompt": "Contexto"
+          },
+          "data_description": {
+            "model": "La lista solo muestra los modelos que anuncian que admiten transcripción. [Explorar modelos de OpenCode]({models_url}).",
+            "prompt": "Se envía con cada grabación para orientar la transcripción, por ejemplo nombres o términos que debe escribir correctamente."
+          }
+        },
+        "init_partial": {
+          "title": "Voz a texto",
+          "description": "Faltan algunos modelos porque OpenCode todavía no informa de los detalles de sus capacidades.",
+          "data": {
+            "name": "Nombre",
+            "model": "Modelo",
+            "prompt": "Contexto"
+          },
+          "data_description": {
+            "model": "La lista solo muestra los modelos que anuncian que admiten transcripción. [Explorar modelos de OpenCode]({models_url}).",
+            "prompt": "Se envía con cada grabación para orientar la transcripción, por ejemplo nombres o términos que debe escribir correctamente."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Este perfil no se pudo cargar. Corrige el error que se muestra en el perfil y después añade voz a texto.",
+        "reconfigure_successful": "Se actualizó voz a texto.",
+        "unsupported": "Voz a texto requiere un perfil de Pago por uso. Añade o selecciona un perfil de Pago por uso.",
+        "no_models": "La lista de modelos de este perfil no tiene ningún modelo que admita transcripción. Vuelve a intentarlo más tarde.",
+        "reauth_required": "OpenCode rechazó la clave API de este perfil. Completa la solicitud de reautenticación y vuelve a intentarlo.",
+        "permission": "A esta clave le falta el permiso Models › Request. Añádelo en Console y vuelve a intentarlo.",
+        "entitlement": "El espacio de trabajo de esta clave no tiene la suscripción que requiere el plan seleccionado.",
+        "forbidden": "OpenCode rechazó la solicitud de la lista de modelos para esta clave. Comprueba el alcance de la clave y el plan del perfil.",
+        "budget": "Se agotaron el presupuesto o los créditos de la cuenta. Añade crédito o aumenta el presupuesto en Console.",
+        "rate_limited": "OpenCode está limitando la frecuencia de solicitudes de esta clave. Espera un momento y vuelve a intentarlo.",
+        "cannot_connect": "No se pudo contactar con OpenCode. Comprueba tu conexión de red y vuelve a intentarlo.",
+        "unknown": "Error inesperado al cargar la lista de modelos. Consulta el registro de Home Assistant para obtener más detalles.",
+        "invalid_catalog": "OpenCode devolvió una lista de modelos que esta integración no puede leer. Vuelve a intentarlo más tarde.",
+        "incomplete_catalog": "La lista de modelos de este perfil no incluye suficientes detalles de capacidades para transcripción. Vuelve a intentarlo más tarde.",
+        "profile_changed": "La clave de este perfil cambió mientras el formulario estaba abierto. Vuelve a abrir el formulario para elegir un modelo."
+      },
+      "error": {
+        "model_not_supported": "Este modelo no se ofrece para transcripción en este perfil."
+      }
     }
   },
   "selector": {

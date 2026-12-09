@@ -26,6 +26,7 @@ SUBENTRY_CONVERSATION: Final = "conversation"
 SUBENTRY_TEXT_TASK: Final = "text_task"
 SUBENTRY_DECISION: Final = "decision"
 SUBENTRY_IMAGE_TASK: Final = "image_task"
+SUBENTRY_STT: Final = "stt"
 
 
 def enabled_subentry_types(plan: Plan, *, go_chat_ack: bool) -> tuple[str, ...]:
@@ -35,6 +36,7 @@ def enabled_subentry_types(plan: Plan, *, go_chat_ack: bool) -> tuple[str, ...]:
             SUBENTRY_TEXT_TASK,
             SUBENTRY_DECISION,
             SUBENTRY_IMAGE_TASK,
+            SUBENTRY_STT,
         )
     if go_chat_ack:
         return (SUBENTRY_CONVERSATION, SUBENTRY_TEXT_TASK, SUBENTRY_DECISION)

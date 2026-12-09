@@ -368,6 +368,60 @@
       "error": {
         "model_not_supported": "Este modelo não é disponibilizado para geração de imagens neste perfil."
       }
+    },
+    "stt": {
+      "entry_type": "Conversão de voz em texto",
+      "initiate_flow": {
+        "user": "Adicionar conversão de voz em texto",
+        "reconfigure": "Reconfigurar a conversão de voz em texto"
+      },
+      "step": {
+        "init": {
+          "title": "Conversão de voz em texto",
+          "data": {
+            "name": "Nome",
+            "model": "Modelo",
+            "prompt": "Contexto"
+          },
+          "data_description": {
+            "model": "A lista mostra apenas modelos que anunciam transcrição. [Ver modelos do OpenCode]({models_url}).",
+            "prompt": "Enviado com cada gravação para orientar a transcrição, por exemplo nomes ou termos que devem ser escritos corretamente."
+          }
+        },
+        "init_partial": {
+          "title": "Conversão de voz em texto",
+          "description": "Faltam alguns modelos porque o OpenCode ainda não comunica os detalhes das suas capacidades.",
+          "data": {
+            "name": "Nome",
+            "model": "Modelo",
+            "prompt": "Contexto"
+          },
+          "data_description": {
+            "model": "A lista mostra apenas modelos que anunciam transcrição. [Ver modelos do OpenCode]({models_url}).",
+            "prompt": "Enviado com cada gravação para orientar a transcrição, por exemplo nomes ou termos que devem ser escritos corretamente."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Não foi possível carregar este perfil. Corrija o erro apresentado no perfil e, em seguida, adicione a conversão de voz em texto.",
+        "reconfigure_successful": "A conversão de voz em texto foi atualizada.",
+        "unsupported": "A conversão de voz em texto requer um perfil Pagamento por utilização. Adicione ou selecione um perfil Pagamento por utilização.",
+        "no_models": "A lista de modelos deste perfil não tem nenhum modelo que suporte transcrição. Tente novamente mais tarde.",
+        "reauth_required": "O OpenCode rejeitou a chave de API deste perfil. Conclua o pedido de reautenticação e tente novamente.",
+        "permission": "Esta chave não tem a permissão Models › Request. Adicione-a na Console e tente novamente.",
+        "entitlement": "O espaço de trabalho desta chave não tem a subscrição de que o plano selecionado necessita.",
+        "forbidden": "O OpenCode recusou o pedido da lista de modelos para esta chave. Verifique o âmbito da chave e o plano do perfil.",
+        "budget": "O orçamento ou os créditos da conta esgotaram-se. Adicione crédito ou aumente o orçamento na Console.",
+        "rate_limited": "O OpenCode está a limitar a taxa de pedidos desta chave. Aguarde um momento e tente novamente.",
+        "cannot_connect": "Não foi possível contactar o OpenCode. Verifique a sua ligação de rede e tente novamente.",
+        "unknown": "Erro inesperado ao carregar a lista de modelos. Consulte o registo do Home Assistant para obter detalhes.",
+        "invalid_catalog": "O OpenCode devolveu uma lista de modelos que esta integração não consegue ler. Tente novamente mais tarde.",
+        "incomplete_catalog": "A lista de modelos deste perfil não inclui detalhes de capacidades suficientes para transcrição. Tente novamente mais tarde.",
+        "profile_changed": "A chave deste perfil mudou enquanto o formulário estava aberto. Reabra o formulário para escolher um modelo."
+      },
+      "error": {
+        "model_not_supported": "Este modelo não é disponibilizado para transcrição neste perfil."
+      }
     }
   },
   "selector": {

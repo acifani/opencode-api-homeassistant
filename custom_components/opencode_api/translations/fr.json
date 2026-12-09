@@ -368,6 +368,60 @@
       "error": {
         "model_not_supported": "Ce modèle n'est pas proposé pour la génération d'images sur ce profil."
       }
+    },
+    "stt": {
+      "entry_type": "Reconnaissance vocale",
+      "initiate_flow": {
+        "user": "Ajouter une reconnaissance vocale",
+        "reconfigure": "Reconfigurer la reconnaissance vocale"
+      },
+      "step": {
+        "init": {
+          "title": "Reconnaissance vocale",
+          "data": {
+            "name": "Nom",
+            "model": "Modèle",
+            "prompt": "Contexte"
+          },
+          "data_description": {
+            "model": "La liste n'affiche que les modèles qui annoncent la transcription. [Parcourir les modèles OpenCode]({models_url}).",
+            "prompt": "Envoyé avec chaque enregistrement pour guider la transcription, par exemple des noms ou des termes à orthographier correctement."
+          }
+        },
+        "init_partial": {
+          "title": "Reconnaissance vocale",
+          "description": "Certains modèles sont absents car OpenCode ne communique pas encore les détails de leurs capacités.",
+          "data": {
+            "name": "Nom",
+            "model": "Modèle",
+            "prompt": "Contexte"
+          },
+          "data_description": {
+            "model": "La liste n'affiche que les modèles qui annoncent la transcription. [Parcourir les modèles OpenCode]({models_url}).",
+            "prompt": "Envoyé avec chaque enregistrement pour guider la transcription, par exemple des noms ou des termes à orthographier correctement."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Le chargement de ce profil a échoué. Corrigez l'erreur affichée sur le profil, puis ajoutez une reconnaissance vocale.",
+        "reconfigure_successful": "La reconnaissance vocale a été mise à jour.",
+        "unsupported": "La reconnaissance vocale nécessite un profil Paiement à l'usage. Ajoutez ou sélectionnez un profil Paiement à l'usage.",
+        "no_models": "La liste des modèles de ce profil ne contient aucun modèle prenant en charge la transcription. Réessayez plus tard.",
+        "reauth_required": "OpenCode a rejeté la clé API de ce profil. Terminez la demande de réauthentification, puis réessayez.",
+        "permission": "Cette clé ne dispose pas de l'autorisation Models › Request. Ajoutez-la dans la Console, puis réessayez.",
+        "entitlement": "L'espace de travail de cette clé ne dispose pas de l'abonnement requis par le forfait sélectionné.",
+        "forbidden": "OpenCode a refusé la demande de liste des modèles pour cette clé. Vérifiez la portée de la clé et le forfait du profil.",
+        "budget": "Le budget ou les crédits du compte sont épuisés. Ajoutez du crédit ou augmentez le budget dans la Console.",
+        "rate_limited": "OpenCode limite le débit de cette clé. Patientez un instant et réessayez.",
+        "cannot_connect": "Impossible de joindre OpenCode. Vérifiez votre connexion réseau et réessayez.",
+        "unknown": "Erreur inattendue lors du chargement de la liste des modèles. Consultez le journal de Home Assistant pour plus de détails.",
+        "invalid_catalog": "OpenCode a renvoyé une liste de modèles que cette intégration ne peut pas lire. Réessayez plus tard.",
+        "incomplete_catalog": "La liste des modèles de ce profil ne fournit pas assez de détails sur les capacités pour la transcription. Réessayez plus tard.",
+        "profile_changed": "La clé de ce profil a changé pendant que le formulaire était ouvert. Rouvrez le formulaire pour choisir un modèle."
+      },
+      "error": {
+        "model_not_supported": "Ce modèle n'est pas proposé pour la transcription sur ce profil."
+      }
     }
   },
   "selector": {

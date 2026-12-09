@@ -368,6 +368,60 @@
       "error": {
         "model_not_supported": "This model is not offered for image generation on this profile."
       }
+    },
+    "stt": {
+      "entry_type": "Speech-to-text",
+      "initiate_flow": {
+        "user": "Add speech-to-text",
+        "reconfigure": "Reconfigure speech-to-text"
+      },
+      "step": {
+        "init": {
+          "title": "Speech-to-text",
+          "data": {
+            "name": "Name",
+            "model": "Model",
+            "prompt": "Context"
+          },
+          "data_description": {
+            "model": "The list shows only models that advertise transcription. [Browse OpenCode models]({models_url}).",
+            "prompt": "Sent with each recording to guide the transcription, for example names or terms it should spell correctly."
+          }
+        },
+        "init_partial": {
+          "title": "Speech-to-text",
+          "description": "Some models are missing because OpenCode does not report their capability details yet.",
+          "data": {
+            "name": "Name",
+            "model": "Model",
+            "prompt": "Context"
+          },
+          "data_description": {
+            "model": "The list shows only models that advertise transcription. [Browse OpenCode models]({models_url}).",
+            "prompt": "Sent with each recording to guide the transcription, for example names or terms it should spell correctly."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "This profile failed to load. Fix the error shown on the profile, then add speech-to-text.",
+        "reconfigure_successful": "Speech-to-text was updated.",
+        "unsupported": "Speech-to-text requires a Pay as you go profile. Add or select a Pay as you go profile.",
+        "no_models": "This profile's model list has no model that supports transcription. Try again later.",
+        "reauth_required": "OpenCode rejected this profile's API key. Complete the reauthentication prompt, then try again.",
+        "permission": "This key lacks the Models › Request permission. Add it in the Console, then try again.",
+        "entitlement": "This key's workspace does not have the subscription the selected plan needs.",
+        "forbidden": "OpenCode refused the model list request for this key. Check the key's scope and the profile's plan.",
+        "budget": "The account's budget or credits are exhausted. Add credit or raise the budget in the Console.",
+        "rate_limited": "OpenCode is rate limiting this key. Wait a moment and try again.",
+        "cannot_connect": "Could not reach OpenCode. Check your network connection and try again.",
+        "unknown": "Unexpected error loading the model list. Check the Home Assistant log for details.",
+        "invalid_catalog": "OpenCode returned a model list this integration cannot read. Try again later.",
+        "incomplete_catalog": "This profile's model list does not include enough capability details for transcription. Try again later.",
+        "profile_changed": "This profile's key changed while the form was open. Reopen the form to choose a model."
+      },
+      "error": {
+        "model_not_supported": "This model is not offered for transcription on this profile."
+      }
     }
   },
   "selector": {

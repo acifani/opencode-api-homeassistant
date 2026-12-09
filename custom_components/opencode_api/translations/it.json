@@ -368,6 +368,60 @@
       "error": {
         "model_not_supported": "Questo modello non è offerto per la generazione di immagini su questo profilo."
       }
+    },
+    "stt": {
+      "entry_type": "Riconoscimento vocale",
+      "initiate_flow": {
+        "user": "Aggiungi riconoscimento vocale",
+        "reconfigure": "Riconfigura il riconoscimento vocale"
+      },
+      "step": {
+        "init": {
+          "title": "Riconoscimento vocale",
+          "data": {
+            "name": "Nome",
+            "model": "Modello",
+            "prompt": "Contesto"
+          },
+          "data_description": {
+            "model": "L'elenco mostra solo i modelli che dichiarano la trascrizione. [Sfoglia i modelli OpenCode]({models_url}).",
+            "prompt": "Inviato con ogni registrazione per guidare la trascrizione, ad esempio nomi o termini da scrivere correttamente."
+          }
+        },
+        "init_partial": {
+          "title": "Riconoscimento vocale",
+          "description": "Alcuni modelli mancano perché OpenCode non ne riporta ancora i dettagli sulle capacità.",
+          "data": {
+            "name": "Nome",
+            "model": "Modello",
+            "prompt": "Contesto"
+          },
+          "data_description": {
+            "model": "L'elenco mostra solo i modelli che dichiarano la trascrizione. [Sfoglia i modelli OpenCode]({models_url}).",
+            "prompt": "Inviato con ogni registrazione per guidare la trascrizione, ad esempio nomi o termini da scrivere correttamente."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Il caricamento di questo profilo non è riuscito. Correggi l'errore mostrato sul profilo, poi aggiungi un riconoscimento vocale.",
+        "reconfigure_successful": "Il riconoscimento vocale è stato aggiornato.",
+        "unsupported": "Il riconoscimento vocale richiede un profilo A consumo. Aggiungi o seleziona un profilo A consumo.",
+        "no_models": "L'elenco dei modelli di questo profilo non contiene alcun modello che supporti la trascrizione. Riprova più tardi.",
+        "reauth_required": "OpenCode ha rifiutato la chiave API di questo profilo. Completa la richiesta di riautenticazione, poi riprova.",
+        "permission": "Questa chiave non ha il permesso Models › Request. Aggiungilo nella Console, poi riprova.",
+        "entitlement": "L'area di lavoro di questa chiave non ha l'abbonamento richiesto dal piano selezionato.",
+        "forbidden": "OpenCode ha rifiutato la richiesta dell'elenco dei modelli per questa chiave. Controlla l'ambito della chiave e il piano del profilo.",
+        "budget": "Il budget o i crediti dell'account sono esauriti. Aggiungi credito o aumenta il budget nella Console.",
+        "rate_limited": "OpenCode sta limitando la frequenza delle richieste di questa chiave. Attendi un momento e riprova.",
+        "cannot_connect": "Impossibile raggiungere OpenCode. Controlla la connessione di rete e riprova.",
+        "unknown": "Errore imprevisto durante il caricamento dell'elenco dei modelli. Controlla il registro di Home Assistant per i dettagli.",
+        "invalid_catalog": "OpenCode ha restituito un elenco dei modelli che questa integrazione non riesce a leggere. Riprova più tardi.",
+        "incomplete_catalog": "L'elenco dei modelli di questo profilo non include dettagli sufficienti sulle capacità per la trascrizione. Riprova più tardi.",
+        "profile_changed": "La chiave di questo profilo è cambiata mentre il modulo era aperto. Riapri il modulo per scegliere un modello."
+      },
+      "error": {
+        "model_not_supported": "Questo modello non è offerto per la trascrizione su questo profilo."
+      }
     }
   },
   "selector": {

@@ -49,18 +49,21 @@ from custom_components.opencode_api.const import (
     SUBENTRY_CONVERSATION,
     SUBENTRY_DECISION,
     SUBENTRY_IMAGE_TASK,
+    SUBENTRY_STT,
     SUBENTRY_TEXT_TASK,
     enabled_subentry_types,
 )
 
 from .conftest import (
     API_KEY,
+    AUDIO_ONLY_STT_MODEL_ID,
     CHAT_MODEL_ID,
     DECISION_MODEL_ID,
     GO_MODELS_URL,
     IMAGE_MODEL_ID,
     OTHER_API_KEY,
     PAYG_MODELS_URL,
+    STT_MODEL_ID,
     get_calls,
     model_record,
     models_payload,
@@ -118,6 +121,7 @@ async def test_payg_setup_uses_payg_endpoint_without_posting(
         SUBENTRY_TEXT_TASK,
         SUBENTRY_DECISION,
         SUBENTRY_IMAGE_TASK,
+        SUBENTRY_STT,
     )
     assert _get_count(mock_provider_http, PAYG_MODELS_URL) == 1
     assert _get_count(mock_provider_http, GO_MODELS_URL) == 0
@@ -644,6 +648,7 @@ async def test_subentries_stay_discoverable_in_config_entry_events(
         SUBENTRY_TEXT_TASK,
         SUBENTRY_DECISION,
         SUBENTRY_IMAGE_TASK,
+        SUBENTRY_STT,
     }
     snapshots: list[tuple[ConfigEntryChange, bool, dict[str, Any]]] = []
 
@@ -677,6 +682,7 @@ async def test_subentries_stay_discoverable_in_config_entry_events(
         assert (await open_subentry(SUBENTRY_DECISION))["type"] is FlowResultType.FORM
         assert (await open_subentry(SUBENTRY_CONVERSATION))["reason"] == "unsupported"
         assert (await open_subentry(SUBENTRY_IMAGE_TASK))["reason"] == "unsupported"
+        assert (await open_subentry(SUBENTRY_STT))["reason"] == "unsupported"
 
         previous_events = len(snapshots)
         flow = await hass.config_entries.flow.async_init(
@@ -955,6 +961,7 @@ async def test_picker_open_fetches_a_fresh_plan_catalog_once(
         (SUBENTRY_TEXT_TASK, {CHAT_MODEL_ID}),
         (SUBENTRY_DECISION, {DECISION_MODEL_ID}),
         (SUBENTRY_IMAGE_TASK, {IMAGE_MODEL_ID}),
+        (SUBENTRY_STT, {STT_MODEL_ID, AUDIO_ONLY_STT_MODEL_ID}),
     ],
 )
 async def test_picker_offers_only_models_for_its_task(
@@ -974,6 +981,29 @@ async def test_picker_offers_only_models_for_its_task(
     assert _get_count(aioclient_mock, PAYG_MODELS_URL) == 2
     assert _get_count(aioclient_mock, GO_MODELS_URL) == 0
     assert post_calls(aioclient_mock) == []
+
+
+async def test_stt_subentry_saves_its_prompt(
+    hass: HomeAssistant, mock_provider_http: Any, submit_subentry_form: Any
+) -> None:
+    entry = _entry(plan=PLAN_PAYG)
+    await _setup(hass, entry)
+
+    result = await _open_add(hass, entry, SUBENTRY_STT)
+    result = await submit_subentry_form(
+        result,
+        {"name": "Voice", CONF_MODEL: STT_MODEL_ID, CONF_PROMPT: "Names: Aoife"},
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    (subentry,) = entry.subentries.values()
+    assert subentry.subentry_type == SUBENTRY_STT
+    assert subentry.title == "Voice"
+    assert dict(subentry.data) == {
+        CONF_MODEL: STT_MODEL_ID,
+        CONF_PROMPT: "Names: Aoife",
+    }
+    assert post_calls(mock_provider_http) == []
 
 
 async def test_go_picker_uses_the_go_catalog(

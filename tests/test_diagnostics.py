@@ -78,6 +78,7 @@ async def test_diagnostics_redacts_secrets(
         "text_task",
         "decision",
         "image_task",
+        "stt",
     ]
     assert result["catalog"]["conversation"]["eligible_models"] == [CHAT_MODEL_ID]
     assert result["catalog"]["decision"]["eligible_models"] == [DECISION_MODEL_ID]
