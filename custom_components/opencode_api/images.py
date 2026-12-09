@@ -1,27 +1,38 @@
-"""Image generation through the documented Console PAYG Images endpoint.
+"""Image generation through the documented Console PAYG Images endpoints.
 
-OpenCode serves image models on ``/inference/openai/v1/images/generations``
-with an OpenAI Images body. Only inline base64 image data is accepted; a URL
+OpenCode serves GPT Image on ``/inference/openai/v1/images/generations`` and
+Grok Imagine on xAI's native Images API under ``/inference/xai/v1``
+(https://opencode.ai/docs/console/models). Both answer with an OpenAI Images
+style ``data`` list. Only inline base64 image data is accepted; a URL
 returned by the provider is never fetched. Provider output is parsed into
 Home Assistant's ``GenImageTaskResult`` at the boundary.
 """
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any, Protocol
 
 from homeassistant.components import ai_task
+from homeassistant.components.conversation import Attachment
 from homeassistant.exceptions import HomeAssistantError
 
+from .catalog import ModelRecord
 from .const import DOMAIN
+from .media import IMAGE_MIME_TYPES, AttachmentReader, image_types, normalize_mime_type
 
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
 # Bare path alias resolved by the client to openai/v1/images/generations.
 IMAGES_PATH = "images"
+XAI_GENERATIONS_PATH = "xai/v1/images/generations"
+XAI_EDITS_PATH = "xai/v1/images/edits"
+
+_XAI_BASE_URL = "https://opencode.ai/inference/xai/v1"
 
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
@@ -39,13 +50,45 @@ class ImagesClient(Protocol):
         """POST a JSON payload to a bare API path."""
 
 
-def _build_payload(model_id: str, task: ai_task.GenImageTask) -> dict[str, Any]:
-    """Build the documented OpenAI Images generation body."""
-    if task.attachments:
-        raise HomeAssistantError(
-            translation_domain=DOMAIN, translation_key="image_references_unsupported"
-        )
-    return {"model": model_id, "prompt": task.instructions}
+def accepts_references(record: ModelRecord) -> bool:
+    return record.base_url == _XAI_BASE_URL
+
+
+def _read_references(
+    attachments: Sequence[Attachment], accepted: frozenset[str]
+) -> list[dict[str, str]]:
+    reader = AttachmentReader(image_types(accepted))
+    reader.check_count(len(attachments))
+    return [
+        {"url": reader.read(Path(item.path), item.mime_type).data_url}
+        for item in attachments
+    ]
+
+
+async def _build_request(
+    record: ModelRecord, task: ai_task.GenImageTask
+) -> tuple[str, dict[str, Any]]:
+    """Return the path and documented body for the model's Images API."""
+    if not accepts_references(record):
+        if task.attachments:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="image_references_unsupported",
+            )
+        return IMAGES_PATH, {"model": record.id, "prompt": task.instructions}
+    # xAI returns a temporary URL unless asked for inline data
+    # (https://docs.grok.com/developers/rest-api-reference/inference/images).
+    payload: dict[str, Any] = {
+        "model": record.id,
+        "prompt": task.instructions,
+        "response_format": "b64_json",
+    }
+    if not task.attachments:
+        return XAI_GENERATIONS_PATH, payload
+    payload["images"] = await asyncio.to_thread(
+        _read_references, task.attachments, record.attachment_mime_types
+    )
+    return XAI_EDITS_PATH, payload
 
 
 def _first_image(response: Any) -> Mapping[str, Any]:
@@ -89,7 +132,11 @@ def _decode_image(image: Mapping[str, Any]) -> bytes:
     return raw
 
 
-def _mime_type(raw: bytes) -> str:
+def _mime_type(raw: bytes, declared: Any) -> str:
+    if isinstance(declared, str):
+        mime_type = normalize_mime_type(declared)
+        if mime_type in IMAGE_MIME_TYPES:
+            return mime_type
     if raw.startswith(_PNG_SIGNATURE):
         return "image/png"
     if raw.startswith(b"\xff\xd8\xff"):
@@ -112,7 +159,7 @@ def _png_dimensions(raw: bytes) -> tuple[int | None, int | None]:
 
 async def async_generate_image(
     client: ImagesClient,
-    model_id: str,
+    record: ModelRecord,
     task: ai_task.GenImageTask,
     *,
     conversation_id: str,
@@ -122,8 +169,8 @@ async def async_generate_image(
     Transport errors from ``client`` propagate unchanged so the entity can map
     them to Home Assistant errors. Provider output is validated here.
     """
-    payload = _build_payload(model_id, task)
-    response = await client.async_request(IMAGES_PATH, payload)
+    path, payload = await _build_request(record, task)
+    response = await client.async_request(path, payload)
 
     image = _first_image(response)
     raw = _decode_image(image)
@@ -132,9 +179,9 @@ async def async_generate_image(
     return ai_task.GenImageTaskResult(
         image_data=raw,
         conversation_id=conversation_id,
-        mime_type=_mime_type(raw),
+        mime_type=_mime_type(raw, image.get("mime_type")),
         width=width,
         height=height,
-        model=model_id,
+        model=record.id,
         revised_prompt=revised_prompt if isinstance(revised_prompt, str) else None,
     )

@@ -108,7 +108,7 @@
       "message": "OpenCode hat die Beantwortung von Frage {question} verweigert."
     },
     "image_references_unsupported": {
-      "message": "Die Bildgenerierung von OpenCode unterstützt keine Referenzbilder."
+      "message": "Dieses Bildmodell akzeptiert keine Referenzbilder."
     },
     "attachment_unreadable": {
       "message": "Ein Anhang ist leer oder nicht lesbar."
@@ -321,7 +321,7 @@
       "step": {
         "init": {
           "title": "Bild-Task",
-          "description": "Bild-Tasks akzeptieren keine Referenzbilder.",
+          "description": "Nur einige Bildmodelle akzeptieren Referenzbilder.",
           "data": {
             "name": "Name",
             "model": "Modell"
@@ -332,7 +332,7 @@
         },
         "init_partial": {
           "title": "Bild-Task",
-          "description": "Bild-Tasks akzeptieren keine Referenzbilder. Einige Modelle fehlen, weil OpenCode ihre Fähigkeitsangaben noch nicht meldet.",
+          "description": "Nur einige Bildmodelle akzeptieren Referenzbilder. Einige Modelle fehlen, weil OpenCode ihre Fähigkeitsangaben noch nicht meldet.",
           "data": {
             "name": "Name",
             "model": "Modell"

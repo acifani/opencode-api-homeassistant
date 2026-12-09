@@ -1835,3 +1835,101 @@ async def test_text_task_refuses_a_file_type_the_listed_model_omits(
     assert err.value.translation_key == "unsupported_attachment_type"
     assert err.value.translation_placeholders == {"mime_type": "audio/mpeg"}
     assert not _posts(aioclient_mock, CHAT_URL)
+
+
+XAI_EDITS_URL = f"{PAYG_BASE}/xai/v1/images/edits"
+
+
+async def _generate_image_with_attachments(
+    hass: HomeAssistant, entity_id: str, media: list[tuple[Path, str]]
+) -> dict[str, Any]:
+    """Run an image task whose attachments resolve to the given files."""
+    resolved = [
+        media_source.PlayMedia(
+            url=f"http://example.com/{path.name}", mime_type=mime, path=path
+        )
+        for path, mime in media
+    ]
+    with patch(
+        "homeassistant.components.media_source.async_resolve_media",
+        side_effect=resolved,
+    ):
+        return _response(
+            await ai_task.async_generate_image(
+                hass,
+                task_name="porch",
+                entity_id=entity_id,
+                instructions="Repaint the porch",
+                attachments=[
+                    {"media_content_id": f"media-source://media/{path.name}"}
+                    for path, _mime in media
+                ],
+            )
+        )
+
+
+async def test_image_attachment_support_follows_the_models_route(
+    hass: HomeAssistant,
+    models: dict[str, Any],
+    setup_profile: Callable[..., Any],
+) -> None:
+    models["data"] = [
+        _listed_row(PLAN_PAYG, "gpt-image-2.5-sunburst"),
+        _listed_row(PLAN_PAYG, "grok-imagine-image-2.0"),
+    ]
+    entry = await setup_profile(
+        subentries=[
+            _subentry(SUBENTRY_IMAGE_TASK, "GPT", "gpt-image-2.5-sunburst"),
+            _subentry(SUBENTRY_IMAGE_TASK, "Grok", "grok-imagine-image-2.0"),
+        ]
+    )
+
+    def supports(title: str) -> bool:
+        return _supports_attachments(
+            hass, _entity_id(hass, entry, SUBENTRY_IMAGE_TASK, title=title)
+        )
+
+    assert not supports("GPT")
+    assert supports("Grok")
+
+
+async def test_grok_image_task_sends_references_to_xai_edits(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    models: dict[str, Any],
+    setup_profile: Callable[..., Any],
+    tmp_path: Path,
+) -> None:
+    models["data"] = [_listed_row(PLAN_PAYG, "grok-imagine-image-2.0")]
+    entry = await setup_profile(
+        subentries=[_subentry(SUBENTRY_IMAGE_TASK, "Grok", "grok-imagine-image-2.0")]
+    )
+    entity_id = _entity_id(hass, entry, SUBENTRY_IMAGE_TASK)
+    aioclient_mock.post(
+        XAI_EDITS_URL,
+        json={
+            "data": [
+                {
+                    "b64_json": base64.b64encode(_png_bytes()).decode("ascii"),
+                    "mime_type": "image/png",
+                }
+            ]
+        },
+    )
+    (path,) = _image_files(tmp_path, [16])
+
+    result = await _generate_image_with_attachments(
+        hass, entity_id, [(path, "image/png")]
+    )
+
+    assert result["mime_type"] == "image/png"
+    assert result["model"] == "grok-imagine-image-2.0"
+    [post] = _posts(aioclient_mock, XAI_EDITS_URL)
+    assert _session_header(post) is None
+    encoded = base64.b64encode(b"x" * 16).decode("ascii")
+    assert post[2] == {
+        "model": "grok-imagine-image-2.0",
+        "prompt": "Repaint the porch",
+        "response_format": "b64_json",
+        "images": [{"url": f"data:image/png;base64,{encoded}"}],
+    }

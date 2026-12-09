@@ -108,7 +108,7 @@
       "message": "OpenCode a refusé de répondre à la question {question}."
     },
     "image_references_unsupported": {
-      "message": "La génération d'images d'OpenCode ne prend pas en charge les images de référence."
+      "message": "Ce modèle d'image n'accepte pas d'images de référence."
     },
     "attachment_unreadable": {
       "message": "Une pièce jointe est vide ou illisible."
@@ -321,7 +321,7 @@
       "step": {
         "init": {
           "title": "Tâche d'image",
-          "description": "Les tâches d'image n'acceptent pas d'images de référence.",
+          "description": "Seuls certains modèles d'image acceptent des images de référence.",
           "data": {
             "name": "Nom",
             "model": "Modèle"
@@ -332,7 +332,7 @@
         },
         "init_partial": {
           "title": "Tâche d'image",
-          "description": "Les tâches d'image n'acceptent pas d'images de référence. Certains modèles sont absents car OpenCode ne communique pas encore les détails de leurs capacités.",
+          "description": "Seuls certains modèles d'image acceptent des images de référence. Certains modèles sont absents car OpenCode ne communique pas encore les détails de leurs capacités.",
           "data": {
             "name": "Nom",
             "model": "Modèle"

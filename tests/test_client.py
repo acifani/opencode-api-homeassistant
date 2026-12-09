@@ -225,6 +225,8 @@ def test_go_decisions_do_not_require_a_session() -> None:
         (PLAN_PAYG, "chat/completions"),
         (PLAN_PAYG, "decisions"),
         (PLAN_PAYG, "images"),
+        (PLAN_PAYG, "xai/v1/images/generations"),
+        (PLAN_PAYG, "xai/v1/images/edits"),
         (PLAN_GO, "decisions"),
     ],
 )
@@ -240,16 +242,22 @@ def test_only_go_chat_sends_the_session_header(plan: str, path: str) -> None:
     assert OPENCODE_SESSION_HEADER not in session.call.kwargs["headers"]
 
 
-def test_image_request_maps_to_the_official_images_endpoint() -> None:
+@pytest.mark.parametrize(
+    ("path", "url"),
+    [
+        ("images", f"{PAYG_BASE}/openai/v1/images/generations"),
+        ("xai/v1/images/generations", f"{PAYG_BASE}/xai/v1/images/generations"),
+        ("xai/v1/images/edits", f"{PAYG_BASE}/xai/v1/images/edits"),
+    ],
+)
+def test_image_request_maps_to_the_official_images_endpoint(
+    path: str, url: str
+) -> None:
     session = RecordingSession()
 
-    run(
-        make_client(session).async_request(
-            "images", {"model": "gpt-image-2.5-sunburst"}
-        )
-    )
+    run(make_client(session).async_request(path, {"model": "image-model"}))
 
-    assert session.call.url == f"{PAYG_BASE}/openai/v1/images/generations"
+    assert session.call.url == url
 
 
 def test_multi_chunk_body_is_accumulated_to_eof() -> None:
@@ -263,15 +271,14 @@ def test_multi_chunk_body_is_accumulated_to_eof() -> None:
     assert result == raw
 
 
-def test_image_response_may_exceed_the_text_response_bound() -> None:
+@pytest.mark.parametrize(
+    "path", ["images", "xai/v1/images/generations", "xai/v1/images/edits"]
+)
+def test_image_response_may_exceed_the_text_response_bound(path: str) -> None:
     image_json = json.dumps({"data": [{"b64_json": "A" * (5 * 1024 * 1024)}]})
     session = RecordingSession(_FakeResponse(body=image_json))
 
-    result = run(
-        make_client(session).async_request(
-            "images", {"model": "gpt-image-2.5-sunburst"}
-        )
-    )
+    result = run(make_client(session).async_request(path, {"model": "image-model"}))
 
     assert len(result["data"][0]["b64_json"]) == 5 * 1024 * 1024
 

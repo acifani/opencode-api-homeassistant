@@ -2,16 +2,33 @@ from __future__ import annotations
 
 import base64
 from collections.abc import Mapping
+from pathlib import Path
 from struct import pack
 from typing import Any
 
 import pytest
 from homeassistant.components import ai_task
+from homeassistant.components.conversation import Attachment
 from homeassistant.exceptions import HomeAssistantError
 
+from custom_components.opencode_api.catalog import ModelRecord
 from custom_components.opencode_api.images import async_generate_image
 
-MODEL = "gpt-image-2.5-sunburst"
+# Declared types and routes as OpenCode's live model list gives them.
+MODEL = ModelRecord(
+    id="gpt-image-2.5-sunburst",
+    name="GPT Image 2.5 Sunburst",
+    protocol="images",
+    attachment_mime_types=frozenset({"image/jpeg", "image/png", "image/webp"}),
+    base_url="https://opencode.ai/inference/openai/v1",
+)
+GROK = ModelRecord(
+    id="grok-imagine-image-2.0",
+    name="Grok Imagine Image 2.0",
+    protocol="images",
+    attachment_mime_types=frozenset({"image/jpeg", "image/png", "image/webp"}),
+    base_url="https://opencode.ai/inference/xai/v1",
+)
 PROMPT = "A mountain at sunrise"
 CONVERSATION_ID = "01JTESTCONVERSATION0000000"
 
@@ -66,7 +83,7 @@ async def test_request_uses_images_path_and_documented_payload() -> None:
 
     await async_generate_image(client, MODEL, task(), conversation_id=CONVERSATION_ID)
 
-    assert client.calls == [("images", {"model": MODEL, "prompt": PROMPT}, None)]
+    assert client.calls == [("images", {"model": MODEL.id, "prompt": PROMPT}, None)]
 
 
 async def test_decodes_inline_png_into_ha_result() -> None:
@@ -82,7 +99,7 @@ async def test_decodes_inline_png_into_ha_result() -> None:
     assert result.image_data == raw
     assert result.mime_type == "image/png"
     assert (result.width, result.height) == (3, 5)
-    assert result.model == MODEL
+    assert result.model == MODEL.id
     assert result.revised_prompt == "A bright mountain at sunrise"
     assert result.conversation_id == CONVERSATION_ID
 
@@ -173,3 +190,100 @@ async def test_transport_errors_propagate_unchanged() -> None:
 
     assert excinfo.value is failure
     assert len(client.calls) == 1
+
+
+def references(tmp_path: Path, count: int) -> list[Attachment]:
+    paths = []
+    for index in range(count):
+        path = tmp_path / f"reference_{index}.png"
+        path.write_bytes(png(1, 1))
+        paths.append(
+            Attachment(
+                media_content_id=f"media-source://media/{path.name}",
+                mime_type="image/png",
+                path=path,
+            )
+        )
+    return paths
+
+
+async def test_grok_generation_asks_for_inline_data() -> None:
+    client = FakeClient(image_response(png(1, 1)))
+
+    await async_generate_image(client, GROK, task(), conversation_id=CONVERSATION_ID)
+
+    assert client.calls == [
+        (
+            "xai/v1/images/generations",
+            {"model": GROK.id, "prompt": PROMPT, "response_format": "b64_json"},
+            None,
+        )
+    ]
+
+
+async def test_grok_references_go_to_edits_as_data_urls(tmp_path: Path) -> None:
+    path = tmp_path / "porch.jpg"
+    path.write_bytes(b"jpeg")
+    client = FakeClient(image_response(png(1, 1)))
+
+    await async_generate_image(
+        client,
+        GROK,
+        # Home Assistant may say image/jpg; the model declares image/jpeg.
+        task(
+            attachments=[
+                Attachment(
+                    media_content_id="media-source://media/porch.jpg",
+                    mime_type="image/jpg",
+                    path=path,
+                )
+            ]
+        ),
+        conversation_id=CONVERSATION_ID,
+    )
+
+    assert client.calls == [
+        (
+            "xai/v1/images/edits",
+            {
+                "model": GROK.id,
+                "prompt": PROMPT,
+                "response_format": "b64_json",
+                "images": [{"url": "data:image/jpeg;base64,anBlZw=="}],
+            },
+            None,
+        )
+    ]
+
+
+async def test_grok_refuses_more_references_than_the_attachment_limit(
+    tmp_path: Path,
+) -> None:
+    client = FakeClient(image_response(png(1, 1)))
+
+    with pytest.raises(HomeAssistantError) as excinfo:
+        await async_generate_image(
+            client,
+            GROK,
+            task(attachments=references(tmp_path, 5)),
+            conversation_id=CONVERSATION_ID,
+        )
+
+    assert excinfo.value.translation_key == "too_many_attachments"
+    assert client.calls == []
+
+
+@pytest.mark.parametrize(
+    ("declared", "expected"),
+    [("image/jpeg", "image/jpeg"), ("text/html", "image/png"), (None, "image/png")],
+)
+async def test_response_mime_type_is_preferred_when_it_names_an_image(
+    declared: str | None, expected: str
+) -> None:
+    client = FakeClient(image_response(png(1, 1), mime_type=declared))
+
+    result = await async_generate_image(
+        client, GROK, task(), conversation_id=CONVERSATION_ID
+    )
+
+    assert result.mime_type == expected

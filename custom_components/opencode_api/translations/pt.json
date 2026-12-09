@@ -108,7 +108,7 @@
       "message": "O OpenCode recusou-se a responder à pergunta {question}."
     },
     "image_references_unsupported": {
-      "message": "A geração de imagens do OpenCode não suporta imagens de referência."
+      "message": "Este modelo de imagem não aceita imagens de referência."
     },
     "attachment_unreadable": {
       "message": "Um anexo está vazio ou é ilegível."
@@ -321,7 +321,7 @@
       "step": {
         "init": {
           "title": "Tarefa de imagem",
-          "description": "As tarefas de imagem não aceitam imagens de referência.",
+          "description": "Apenas alguns modelos de imagem aceitam imagens de referência.",
           "data": {
             "name": "Nome",
             "model": "Modelo"
@@ -332,7 +332,7 @@
         },
         "init_partial": {
           "title": "Tarefa de imagem",
-          "description": "As tarefas de imagem não aceitam imagens de referência. Faltam alguns modelos porque o OpenCode ainda não comunica os detalhes das suas capacidades.",
+          "description": "Apenas alguns modelos de imagem aceitam imagens de referência. Faltam alguns modelos porque o OpenCode ainda não comunica os detalhes das suas capacidades.",
           "data": {
             "name": "Nome",
             "model": "Modelo"
