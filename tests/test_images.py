@@ -29,6 +29,32 @@ GROK = ModelRecord(
     attachment_mime_types=frozenset({"image/jpeg", "image/png", "image/webp"}),
     base_url="https://opencode.ai/inference/xai/v1",
 )
+NANO = ModelRecord(
+    id="gemini-nano-banana-2.1",
+    name="Nano Banana 2.1",
+    protocol="images",
+    attachment_mime_types=frozenset(
+        {
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/heic",
+            "image/heif",
+            "video/mp4",
+            "video/mpeg",
+            "video/mov",
+            "video/avi",
+            "video/x-flv",
+            "video/mpg",
+            "video/webm",
+            "video/wmv",
+            "video/3gpp",
+            "application/pdf",
+        }
+    ),
+    base_url="https://opencode.ai/inference/google/v1beta",
+)
+NANO_PATH = "google/v1beta/models/gemini-nano-banana-2.1:generateContent"
 PROMPT = "A mountain at sunrise"
 CONVERSATION_ID = "01JTESTCONVERSATION0000000"
 
@@ -287,3 +313,144 @@ async def test_response_mime_type_is_preferred_when_it_names_an_image(
     )
 
     assert result.mime_type == expected
+
+
+def inline_part(raw: bytes, mime_type: str, **extra: Any) -> dict[str, Any]:
+    return {
+        "inlineData": {
+            "mimeType": mime_type,
+            "data": base64.b64encode(raw).decode("ascii"),
+        },
+        **extra,
+    }
+
+
+def candidate(*parts: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    return {
+        "candidates": [{"content": {"role": "model", "parts": list(parts)}, **extra}]
+    }
+
+
+async def test_nano_banana_asks_generate_content_for_text_and_image() -> None:
+    client = FakeClient(candidate(inline_part(png(1, 1), "image/png")))
+
+    await async_generate_image(client, NANO, task(), conversation_id=CONVERSATION_ID)
+
+    assert client.calls == [
+        (
+            NANO_PATH,
+            {
+                "contents": [{"role": "user", "parts": [{"text": PROMPT}]}],
+                "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+            },
+            None,
+        )
+    ]
+
+
+async def test_nano_banana_references_go_inline_after_the_prompt(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "porch.jpg"
+    path.write_bytes(b"jpeg")
+    client = FakeClient(candidate(inline_part(png(1, 1), "image/png")))
+
+    await async_generate_image(
+        client,
+        NANO,
+        task(
+            attachments=[
+                Attachment(
+                    media_content_id="media-source://media/porch.jpg",
+                    mime_type="image/jpg",
+                    path=path,
+                )
+            ]
+        ),
+        conversation_id=CONVERSATION_ID,
+    )
+
+    assert client.calls[0][1]["contents"] == [
+        {
+            "role": "user",
+            "parts": [
+                {"text": PROMPT},
+                {"inlineData": {"mimeType": "image/jpeg", "data": "anBlZw=="}},
+            ],
+        }
+    ]
+
+
+async def test_nano_banana_returns_the_final_image_and_ignores_text() -> None:
+    final = b"\xff\xd8\xff\xe0\x00\x10JFIF" + b"\x00" * 24
+    client = FakeClient(
+        candidate(
+            {"text": "Here is your mountain."},
+            inline_part(png(2, 2), "image/png", thought=True),
+            inline_part(final, "image/jpeg"),
+            finishReason="STOP",
+        )
+    )
+
+    result = await async_generate_image(
+        client, NANO, task(), conversation_id=CONVERSATION_ID
+    )
+
+    assert result.image_data == final
+    assert result.mime_type == "image/jpeg"
+    assert result.model == NANO.id
+    assert result.revised_prompt is None
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        {"promptFeedback": {"blockReason": "SAFETY"}},
+        {"candidates": [], "promptFeedback": {}},
+    ],
+)
+async def test_nano_banana_blocked_prompt_is_reported(response: Any) -> None:
+    client = FakeClient(response)
+
+    with pytest.raises(HomeAssistantError) as excinfo:
+        await async_generate_image(
+            client, NANO, task(), conversation_id=CONVERSATION_ID
+        )
+
+    assert excinfo.value.translation_key == "image_prompt_blocked"
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        candidate({"text": "I can only describe that."}, finishReason="STOP"),
+        {"candidates": [{"finishReason": "NO_IMAGE"}]},
+        candidate(inline_part(png(1, 1), "image/png"), finishReason="IMAGE_SAFETY"),
+    ],
+)
+async def test_nano_banana_reply_without_an_image_is_reported(response: Any) -> None:
+    client = FakeClient(response)
+
+    with pytest.raises(HomeAssistantError) as excinfo:
+        await async_generate_image(
+            client, NANO, task(), conversation_id=CONVERSATION_ID
+        )
+
+    assert excinfo.value.translation_key == "image_not_generated"
+
+
+async def test_nano_banana_refuses_more_references_than_the_attachment_limit(
+    tmp_path: Path,
+) -> None:
+    client = FakeClient(candidate(inline_part(png(1, 1), "image/png")))
+
+    with pytest.raises(HomeAssistantError) as excinfo:
+        await async_generate_image(
+            client,
+            NANO,
+            task(attachments=references(tmp_path, 5)),
+            conversation_id=CONVERSATION_ID,
+        )
+
+    assert excinfo.value.translation_key == "too_many_attachments"
+    assert client.calls == []

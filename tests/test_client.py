@@ -248,6 +248,10 @@ def test_only_go_chat_sends_the_session_header(plan: str, path: str) -> None:
         ("images", f"{PAYG_BASE}/openai/v1/images/generations"),
         ("xai/v1/images/generations", f"{PAYG_BASE}/xai/v1/images/generations"),
         ("xai/v1/images/edits", f"{PAYG_BASE}/xai/v1/images/edits"),
+        (
+            "google/v1beta/models/gemini-nano-banana-2.1:generateContent",
+            f"{PAYG_BASE}/google/v1beta/models/gemini-nano-banana-2.1:generateContent",
+        ),
     ],
 )
 def test_image_request_maps_to_the_official_images_endpoint(
@@ -272,7 +276,13 @@ def test_multi_chunk_body_is_accumulated_to_eof() -> None:
 
 
 @pytest.mark.parametrize(
-    "path", ["images", "xai/v1/images/generations", "xai/v1/images/edits"]
+    "path",
+    [
+        "images",
+        "xai/v1/images/generations",
+        "xai/v1/images/edits",
+        "google/v1beta/models/gemini-nano-banana-2.1:generateContent",
+    ],
 )
 def test_image_response_may_exceed_the_text_response_bound(path: str) -> None:
     image_json = json.dumps({"data": [{"b64_json": "A" * (5 * 1024 * 1024)}]})
@@ -285,7 +295,18 @@ def test_image_response_may_exceed_the_text_response_bound(path: str) -> None:
 
 @pytest.mark.parametrize(
     "path",
-    ["openai/v1/chat/completions", "embeddings", "responses", "messages", "systemone"],
+    [
+        "openai/v1/chat/completions",
+        "embeddings",
+        "responses",
+        "messages",
+        "systemone",
+        "google/v1beta/models/:generateContent",
+        "google/v1beta/models/../x:generateContent",
+        "google/v1beta/models/a/b:generateContent",
+        "google/v1beta/models/a?b:generateContent",
+        "google/v1beta/models/a%2Fb:generateContent",
+    ],
 )
 def test_unsupported_path_is_rejected_without_a_request(path: str) -> None:
     session = RecordingSession()

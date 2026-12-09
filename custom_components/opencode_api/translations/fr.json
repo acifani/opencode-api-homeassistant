@@ -110,6 +110,12 @@
     "image_references_unsupported": {
       "message": "Ce modèle d'image n'accepte pas d'images de référence."
     },
+    "image_prompt_blocked": {
+      "message": "Le modèle d'image a bloqué cette consigne."
+    },
+    "image_not_generated": {
+      "message": "Le modèle n'a renvoyé aucune image. Il a peut-être refusé la demande ; essayez une autre consigne."
+    },
     "attachment_unreadable": {
       "message": "Une pièce jointe est vide ou illisible."
     },

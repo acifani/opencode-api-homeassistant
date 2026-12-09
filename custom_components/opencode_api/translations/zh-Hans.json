@@ -110,6 +110,12 @@
     "image_references_unsupported": {
       "message": "此图像模型不接受参考图像。"
     },
+    "image_prompt_blocked": {
+      "message": "图像模型已阻止此提示词。"
+    },
+    "image_not_generated": {
+      "message": "模型未返回图像。它可能拒绝了该请求；请尝试其他提示词。"
+    },
     "attachment_unreadable": {
       "message": "某个附件为空或无法读取。"
     },

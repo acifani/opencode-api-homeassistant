@@ -110,6 +110,12 @@
     "image_references_unsupported": {
       "message": "この画像モデルは参照画像を受け付けません。"
     },
+    "image_prompt_blocked": {
+      "message": "画像モデルがこのプロンプトをブロックしました。"
+    },
+    "image_not_generated": {
+      "message": "モデルは画像を返しませんでした。リクエストを拒否した可能性があります。別のプロンプトをお試しください。"
+    },
     "attachment_unreadable": {
       "message": "添付ファイルが空であるか、読み取れません。"
     },

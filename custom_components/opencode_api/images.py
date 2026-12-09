@@ -1,9 +1,11 @@
-"""Image generation through the documented Console PAYG Images endpoints.
+"""Image generation through the documented Console PAYG image routes.
 
-OpenCode serves GPT Image on ``/inference/openai/v1/images/generations`` and
-Grok Imagine on xAI's native Images API under ``/inference/xai/v1``
-(https://opencode.ai/docs/console/models). Both answer with an OpenAI Images
-style ``data`` list. Only inline base64 image data is accepted; a URL
+OpenCode serves GPT Image on ``/inference/openai/v1/images/generations``,
+Grok Imagine on xAI's native Images API under ``/inference/xai/v1``, and
+Nano Banana on Google's native generateContent API under
+``/inference/google/v1beta`` (https://opencode.ai/docs/console/models). The
+first two answer with an OpenAI Images style ``data`` list; Google's format
+lives in ``images_google``. Only inline base64 image data is accepted; a URL
 returned by the provider is never fetched. Provider output is parsed into
 Home Assistant's ``GenImageTaskResult`` at the boundary.
 """
@@ -21,9 +23,16 @@ from homeassistant.components import ai_task
 from homeassistant.components.conversation import Attachment
 from homeassistant.exceptions import HomeAssistantError
 
+from . import images_google
 from .catalog import ModelRecord
 from .const import DOMAIN
-from .media import IMAGE_MIME_TYPES, AttachmentReader, image_types, normalize_mime_type
+from .media import (
+    IMAGE_MIME_TYPES,
+    AttachmentReader,
+    InlineAttachment,
+    image_types,
+    normalize_mime_type,
+)
 
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
@@ -33,6 +42,7 @@ XAI_GENERATIONS_PATH = "xai/v1/images/generations"
 XAI_EDITS_PATH = "xai/v1/images/edits"
 
 _XAI_BASE_URL = "https://opencode.ai/inference/xai/v1"
+_GOOGLE_BASE_URL = "https://opencode.ai/inference/google/v1beta"
 
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
@@ -51,18 +61,15 @@ class ImagesClient(Protocol):
 
 
 def accepts_references(record: ModelRecord) -> bool:
-    return record.base_url == _XAI_BASE_URL
+    return record.base_url in (_XAI_BASE_URL, _GOOGLE_BASE_URL)
 
 
 def _read_references(
     attachments: Sequence[Attachment], accepted: frozenset[str]
-) -> list[dict[str, str]]:
+) -> list[InlineAttachment]:
     reader = AttachmentReader(image_types(accepted))
     reader.check_count(len(attachments))
-    return [
-        {"url": reader.read(Path(item.path), item.mime_type).data_url}
-        for item in attachments
-    ]
+    return [reader.read(Path(item.path), item.mime_type) for item in attachments]
 
 
 async def _build_request(
@@ -76,6 +83,16 @@ async def _build_request(
                 translation_key="image_references_unsupported",
             )
         return IMAGES_PATH, {"model": record.id, "prompt": task.instructions}
+    references = (
+        await asyncio.to_thread(
+            _read_references, task.attachments, record.attachment_mime_types
+        )
+        if task.attachments
+        else []
+    )
+    if record.base_url == _GOOGLE_BASE_URL:
+        path = images_google.generate_content_path(record.id)
+        return path, images_google.build_payload(task.instructions, references)
     # xAI returns a temporary URL unless asked for inline data
     # (https://docs.grok.com/developers/rest-api-reference/inference/images).
     payload: dict[str, Any] = {
@@ -83,11 +100,9 @@ async def _build_request(
         "prompt": task.instructions,
         "response_format": "b64_json",
     }
-    if not task.attachments:
+    if not references:
         return XAI_GENERATIONS_PATH, payload
-    payload["images"] = await asyncio.to_thread(
-        _read_references, task.attachments, record.attachment_mime_types
-    )
+    payload["images"] = [{"url": item.data_url} for item in references]
     return XAI_EDITS_PATH, payload
 
 
@@ -104,9 +119,8 @@ def _first_image(response: Any) -> Mapping[str, Any]:
     return images[0]
 
 
-def _decode_image(image: Mapping[str, Any]) -> bytes:
+def _decode_image(encoded: Any) -> bytes:
     """Decode inline base64 image data without fetching any URL."""
-    encoded = image.get("b64_json")
     if not isinstance(encoded, str) or not encoded:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="invalid_image"
@@ -172,14 +186,21 @@ async def async_generate_image(
     path, payload = await _build_request(record, task)
     response = await client.async_request(path, payload)
 
-    image = _first_image(response)
-    raw = _decode_image(image)
+    if record.base_url == _GOOGLE_BASE_URL:
+        inline = images_google.first_inline_image(response)
+        raw = _decode_image(inline.get("data"))
+        declared_type = inline.get("mimeType")
+        revised_prompt = None
+    else:
+        image = _first_image(response)
+        raw = _decode_image(image.get("b64_json"))
+        declared_type = image.get("mime_type")
+        revised_prompt = image.get("revised_prompt")
     width, height = _png_dimensions(raw)
-    revised_prompt = image.get("revised_prompt")
     return ai_task.GenImageTaskResult(
         image_data=raw,
         conversation_id=conversation_id,
-        mime_type=_mime_type(raw, image.get("mime_type")),
+        mime_type=_mime_type(raw, declared_type),
         width=width,
         height=height,
         model=record.id,
