@@ -651,6 +651,272 @@
         }
       },
       "recommended_api": "messages"
+    },
+    {
+      "id": "kimi-k3",
+      "object": "model",
+      "created": 1796830901,
+      "owned_by": "opencode",
+      "name": "Kimi K3",
+      "canonical_id": "moonshotai/kimi-k3",
+      "type": "chat",
+      "description": "Multimodal Kimi model with 1M context and always-on thinking for long-horizon agent work",
+      "family": "kimi",
+      "open_weights": true,
+      "release_date": "2026-07-16",
+      "last_updated": "2026-07-16",
+      "modalities": {
+        "input": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp",
+          "image/bmp",
+          "image/heic",
+          "image/heif",
+          "video/mp4",
+          "video/mpeg",
+          "video/mov",
+          "video/avi",
+          "video/x-flv",
+          "video/mpg",
+          "video/webm",
+          "video/wmv",
+          "video/3gpp"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "toggle": true,
+          "effort": [
+            "low",
+            "high",
+            "max"
+          ]
+        },
+        "cache": {
+          "implicit": true
+        },
+        "structured_output": true,
+        "temperature": false,
+        "top_p": false,
+        "top_k": false,
+        "system_updates": true,
+        "effort_updates": false
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 3,
+            "cache": {
+              "read": 0.3,
+              "write": 3
+            }
+          },
+          "output": {
+            "price": 15
+          }
+        }
+      },
+      "api": {
+        "chat-completions": {
+          "base_url": "https://opencode.ai/inference/openai/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai-compatible",
+            "opencodeai": "@opencode/ai/providers/openai-compatible"
+          },
+          "compatibility": {
+            "reasoning_field": "reasoning_content"
+          },
+          "capabilities": {
+            "tools": {
+              "strict": true,
+              "choice": [
+                "auto",
+                "none",
+                "required"
+              ],
+              "updates": [
+                "add"
+              ]
+            }
+          }
+        }
+      },
+      "recommended_api": "chat-completions"
+    },
+    {
+      "id": "gemini-4-argon",
+      "object": "model",
+      "created": 1796830901,
+      "owned_by": "opencode",
+      "name": "Gemini 4 Argon",
+      "canonical_id": "google/gemini-4-argon",
+      "type": "chat",
+      "description": "Google's flagship reasoning model for complex software engineering, deep math and science, and long-horizon autonomous agents",
+      "family": "gemini",
+      "open_weights": false,
+      "knowledge": "2026-03",
+      "release_date": "2026-10-13",
+      "last_updated": "2026-10-13",
+      "modalities": {
+        "input": [
+          "text",
+          "image/png",
+          "image/jpeg",
+          "image/webp",
+          "image/heic",
+          "image/heif",
+          "video/mp4",
+          "video/mpeg",
+          "video/mov",
+          "video/avi",
+          "video/x-flv",
+          "video/mpg",
+          "video/webm",
+          "video/wmv",
+          "video/3gpp",
+          "audio/wav",
+          "audio/mp3",
+          "audio/aiff",
+          "audio/aac",
+          "audio/ogg",
+          "audio/flac",
+          "audio/mpeg",
+          "audio/m4a",
+          "audio/l16",
+          "audio/opus",
+          "audio/alaw",
+          "audio/mulaw",
+          "audio/webm",
+          "application/pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "effort": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "cache": {
+          "implicit": true
+        },
+        "structured_output": true,
+        "temperature": false,
+        "top_p": false,
+        "top_k": false,
+        "system_updates": false,
+        "effort_updates": false,
+        "batch": true
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 65536
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 4,
+            "cache": {
+              "read": 0.2
+            }
+          },
+          "output": {
+            "price": 20
+          }
+        },
+        "audio": {
+          "input": {
+            "price": 4
+          }
+        },
+        "multipliers": [
+          {
+            "when": {
+              "date": {
+                "lt": "2026-12-01"
+              }
+            },
+            "factor": 0.5
+          },
+          {
+            "when": {
+              "batch": {
+                "equals": true
+              }
+            },
+            "factor": {
+              "text": 0.5,
+              "audio": 0.5
+            }
+          }
+        ]
+      },
+      "api": {
+        "generate-content": {
+          "base_url": "https://opencode.ai/inference/google/v1beta",
+          "sdk": {
+            "aisdk": "@ai-sdk/google",
+            "opencodeai": "@opencode/ai/providers/google"
+          },
+          "capabilities": {
+            "tools": {
+              "choice": [
+                "auto",
+                "none",
+                "required",
+                "tool"
+              ],
+              "updates": []
+            }
+          }
+        },
+        "interactions": {
+          "base_url": "https://opencode.ai/inference/google/v1beta",
+          "sdk": {
+            "aisdk": "@ai-sdk/google",
+            "opencodeai": "@opencode/ai/providers/google/interactions"
+          },
+          "capabilities": {
+            "system_updates": true,
+            "tools": {
+              "choice": [
+                "auto",
+                "none",
+                "required",
+                "tool"
+              ],
+              "updates": [
+                "add",
+                "remove",
+                "replace"
+              ]
+            }
+          }
+        }
+      },
+      "recommended_api": "interactions"
     }
   ],
   "go": [
