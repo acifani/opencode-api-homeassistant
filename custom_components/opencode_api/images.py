@@ -17,7 +17,8 @@ from homeassistant.components import ai_task
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
-from .media import MAX_IMAGE_BYTES
+
+MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
 # Bare path alias resolved by the client to openai/v1/images/generations.
 IMAGES_PATH = "images"

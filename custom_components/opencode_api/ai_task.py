@@ -18,7 +18,7 @@ import json
 from collections.abc import Iterable
 from functools import partial
 from json import JSONDecodeError
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, TypedDict, Unpack, override
 
 import probatio
 from homeassistant.components import ai_task, conversation
@@ -44,6 +44,12 @@ from .const import (
 )
 from .decisions import async_evaluate
 from .images import async_generate_image
+from .media import (
+    AttachmentError,
+    image_types,
+    mime_types_of,
+    normalize_mime_type,
+)
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigSubentry
@@ -58,9 +64,16 @@ _FEATURE_LABELS = {
     SUBENTRY_IMAGE_TASK: "image tasks",
 }
 _REQUIREMENT_LABELS = {
-    "image_input": "image attachments",
+    "attachment_types": "attachments",
     "tools": "Home Assistant tools",
 }
+
+
+class _Requirements(TypedDict, total=False):
+    """Optional capabilities a task asks of its model, as Catalog takes them."""
+
+    tools: bool
+    attachment_types: frozenset[str]
 
 
 def _model_id(subentry: ConfigSubentry) -> str | None:
@@ -115,7 +128,7 @@ class OpenCodeAITaskEntity(ai_task.AITaskEntity):
         return catalog
 
     async def _async_resolve(
-        self, runtime: RuntimeData, feature: str, **requirements: bool
+        self, runtime: RuntimeData, feature: str, **requirements: Unpack[_Requirements]
     ) -> tuple[Catalog, ModelRecord]:
         """Verify the configured model for one task and return its record.
 
@@ -147,12 +160,29 @@ class OpenCodeAITaskEntity(ai_task.AITaskEntity):
         catalog: Catalog,
         status: ModelStatus,
         feature: str,
-        requirements: dict[str, bool],
+        requirements: _Requirements,
     ) -> HomeAssistantError:
         placeholders = {
             "model": self.model_id,
             "feature": _FEATURE_LABELS[feature],
         }
+        attachment_types = requirements.get("attachment_types")
+        if status is ModelStatus.INCOMPATIBLE and attachment_types:
+            # When attachments are the only mismatch, name the refused types.
+            base = catalog.model_for(
+                self.model_id, feature, tools=requirements.get("tools", False)
+            )
+            if base is not None:
+                declared = {
+                    normalize_mime_type(item) for item in base.attachment_mime_types
+                }
+                return AttachmentError(
+                    translation_key="unsupported_attachment_type",
+                    translation_placeholders={
+                        "mime_type": ", ".join(sorted(attachment_types - declared))
+                    },
+                )
+        requested: dict[str, Any] = dict(requirements)
         if status is ModelStatus.ABSENT:
             key = "model_absent"
         else:
@@ -160,9 +190,9 @@ class OpenCodeAITaskEntity(ai_task.AITaskEntity):
                 ", ".join(
                     label
                     for requirement, label in _REQUIREMENT_LABELS.items()
-                    if requirements.get(requirement)
+                    if requested.get(requirement)
                     and catalog.model_status(
-                        self.model_id, feature, **{requirement: True}
+                        self.model_id, feature, **{requirement: requested[requirement]}
                     )
                     is status
                 )
@@ -194,12 +224,12 @@ class OpenCodeTextTaskEntity(OpenCodeAITaskEntity):
         model_id: str,
         record: ModelRecord | None,
     ) -> None:
-        """Allow attachments unless the verified model accepts no supported image type."""
+        """Allow attachments unless the verified model accepts no image type."""
         super().__init__(entry, subentry, model_id)
         features = ai_task.AITaskEntityFeature.GENERATE_DATA
         # An unverified model still accepts attachments so the task can verify
         # it and report an actionable error instead of HA rejecting the call.
-        if record is None or record.image_input_mime_types:
+        if record is None or image_types(record.attachment_mime_types):
             features |= ai_task.AITaskEntityFeature.SUPPORT_ATTACHMENTS
         self._attr_supported_features = features
 
@@ -247,7 +277,7 @@ class OpenCodeTextTaskEntity(OpenCodeAITaskEntity):
         _catalog, record = await self._async_resolve(
             runtime,
             SUBENTRY_TEXT_TASK,
-            image_input=bool(task.attachments),
+            attachment_types=mime_types_of(task.attachments or ()),
             tools=tools_requested,
         )
         self._prepare_prompt(chat_log, structure)
@@ -267,7 +297,7 @@ class OpenCodeTextTaskEntity(OpenCodeAITaskEntity):
                 model=self.model_id,
                 tools=tools,
                 extra_body=extra_body,
-                allowed_image_mime_types=record.image_input_mime_types,
+                attachment_mime_types=record.attachment_mime_types,
             ),
         )
 
@@ -309,10 +339,10 @@ class OpenCodeEvaluationEntity(OpenCodeAITaskEntity):
         model_id: str,
         record: ModelRecord | None,
     ) -> None:
-        """Allow attachments unless the verified model accepts no supported image type."""
+        """Allow attachments unless the verified model accepts no image type."""
         super().__init__(entry, subentry, model_id)
         features = ai_task.AITaskEntityFeature.EVALUATE
-        if record is None or record.image_input_mime_types:
+        if record is None or image_types(record.attachment_mime_types):
             features |= ai_task.AITaskEntityFeature.SUPPORT_ATTACHMENTS
         self._attr_supported_features = features
 
@@ -323,14 +353,16 @@ class OpenCodeEvaluationEntity(OpenCodeAITaskEntity):
         """Return native typed answers with probabilities."""
         runtime = self.entry.runtime_data
         _catalog, record = await self._async_resolve(
-            runtime, SUBENTRY_DECISION, image_input=bool(task.attachments)
+            runtime,
+            SUBENTRY_DECISION,
+            attachment_types=mime_types_of(task.attachments or ()),
         )
         try:
             return await async_evaluate(
                 runtime.client,
                 self.model_id,
                 task,
-                allowed_image_mime_types=record.image_input_mime_types,
+                attachment_mime_types=record.attachment_mime_types,
             )
         except OpenCodeError as err:
             raise provider_error(self.entry, self.hass, err) from err

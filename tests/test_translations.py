@@ -18,7 +18,7 @@ from homeassistant.helpers.translation import (
 
 from custom_components.opencode_api.chat import _PROVIDER_ERROR_KEYS
 from custom_components.opencode_api.const import DOMAIN
-from custom_components.opencode_api.media import ImageInputError
+from custom_components.opencode_api.media import AttachmentError
 
 COMPONENT = Path(__file__).parent.parent / "custom_components" / DOMAIN
 TRANSLATIONS: dict[str, dict[str, dict[str, str]]] = json.loads(
@@ -152,8 +152,8 @@ async def test_translated_message_is_rendered(
     """HA renders the English text with placeholders from the loaded catalog."""
     hass.config.components.add(DOMAIN)
     await async_get_translations(hass, "en", "exceptions", [DOMAIN])
-    error = ImageInputError(
-        translation_key="unsupported_image_type",
+    error = AttachmentError(
+        translation_key="unsupported_attachment_type",
         translation_placeholders={"mime_type": "image/bmp"},
     )
 

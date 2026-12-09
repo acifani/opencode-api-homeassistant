@@ -7,8 +7,9 @@ and ``score`` answers, so this adapter maps one to the other without parsing
 model-written text.
 
 Only media documented for the Decisions API is forwarded: JPEG, PNG, WebP and
-GIF images, inline as base64 data URLs. Audio, video, PDFs and remote URLs are
-rejected before any request is made.
+GIF images the model declares, inline as base64 data URLs. OpenCode documents
+audio, video and PDF evidence only for the System One request format, so other
+attachments are rejected before any request is made.
 """
 
 import asyncio
@@ -23,15 +24,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.json import json_dumps
 
 from .const import DOMAIN
-from .media import (
-    MAX_IMAGE_BYTES,
-    MAX_IMAGE_PARTS,
-    MAX_TOTAL_IMAGE_BYTES,
-    SUPPORTED_IMAGE_MIME_TYPES,
-    ImageInputError,
-    normalize_image_mime_type,
-    read_inline_image,
-)
+from .media import AttachmentReader, image_types
 
 DECISIONS_PATH = "decisions"
 
@@ -82,40 +75,23 @@ def _format_question(
 
 
 def _read_images(
-    attachments: list[Attachment], allowed_image_mime_types: frozenset[str]
+    attachments: list[Attachment], attachment_mime_types: frozenset[str]
 ) -> list[dict[str, Any]]:
-    """Read supported attachments as documented inline image parts."""
-    if len(attachments) > MAX_IMAGE_PARTS:
-        raise ImageInputError(
-            translation_key="too_many_images",
-            translation_placeholders={"limit": str(MAX_IMAGE_PARTS)},
-        )
-
-    parts: list[dict[str, Any]] = []
-    remaining = MAX_TOTAL_IMAGE_BYTES
-    for attachment in attachments:
-        mime_type = normalize_image_mime_type(attachment.mime_type)
-        if (
-            mime_type not in SUPPORTED_IMAGE_MIME_TYPES
-            or mime_type not in allowed_image_mime_types
-        ):
-            raise ImageInputError(
-                translation_key="unsupported_image_type",
-                translation_placeholders={"mime_type": mime_type or "unknown"},
-            )
-        encoded, size = read_inline_image(
-            Path(attachment.path),
-            mime_type,
-            byte_limit=min(MAX_IMAGE_BYTES, remaining),
-        )
-        remaining -= size
-        parts.append({"type": "input_image", "image_url": encoded})
-    return parts
+    """Read attachments as documented inline image parts."""
+    reader = AttachmentReader(image_types(attachment_mime_types))
+    reader.check_count(len(attachments))
+    return [
+        {
+            "type": "input_image",
+            "image_url": reader.read(Path(item.path), item.mime_type).data_url,
+        }
+        for item in attachments
+    ]
 
 
 async def _build_input(
     task: ai_task.EvaluationTask,
-    allowed_image_mime_types: frozenset[str],
+    attachment_mime_types: frozenset[str],
 ) -> str | list[dict[str, Any]]:
     """Build the shared evidence for every question."""
     state = task.state
@@ -126,9 +102,7 @@ async def _build_input(
     if state is not None:
         content.append({"type": "input_text", "text": state_text})
     content.extend(
-        await asyncio.to_thread(
-            _read_images, task.attachments, allowed_image_mime_types
-        )
+        await asyncio.to_thread(_read_images, task.attachments, attachment_mime_types)
     )
     return [{"role": "user", "content": content}]
 
@@ -295,7 +269,7 @@ async def async_evaluate(
     model_id: str,
     task: ai_task.EvaluationTask,
     *,
-    allowed_image_mime_types: frozenset[str] = frozenset(),
+    attachment_mime_types: frozenset[str] = frozenset(),
 ) -> ai_task.EvaluationTaskResult:
     """Evaluate a typed AI Task through the OpenAI Decisions protocol.
 
@@ -305,7 +279,7 @@ async def async_evaluate(
     """
     payload = {
         "model": model_id,
-        "input": await _build_input(task, allowed_image_mime_types),
+        "input": await _build_input(task, attachment_mime_types),
         "questions": [
             _format_question(question_id, question)
             for question_id, question in task.questions.items()

@@ -8,7 +8,7 @@ from homeassistant.components import ai_task
 from homeassistant.components.conversation import Attachment
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.opencode_api import decisions
+from custom_components.opencode_api import media
 from custom_components.opencode_api.decisions import async_evaluate
 
 
@@ -201,7 +201,7 @@ async def test_sends_supported_images_as_inline_data_urls(tmp_path: Path) -> Non
         client,
         "gpt-6-luna-decision",
         _task({"delivered": _noul_question()}, attachments=[jpeg, webp]),
-        allowed_image_mime_types=frozenset({"image/jpeg", "image/webp"}),
+        attachment_mime_types=frozenset({"image/jpeg", "image/webp"}),
     )
 
     assert client.calls[0][1]["input"] == [
@@ -237,7 +237,7 @@ async def test_omits_text_when_only_images_are_given(tmp_path: Path) -> None:
         client,
         "gpt-6-luna-decision",
         _task({"delivered": _noul_question()}, state=None, attachments=[image]),
-        allowed_image_mime_types=frozenset({"image/png"}),
+        attachment_mime_types=frozenset({"image/png"}),
     )
 
     assert client.calls[0][1]["input"] == [
@@ -257,19 +257,26 @@ async def test_omits_text_when_only_images_are_given(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "mime_type", ["application/pdf", "audio/wav", "video/mp4", "text/plain"]
 )
+@pytest.mark.parametrize(
+    "declared",
+    [frozenset(), frozenset({"application/pdf", "audio/wav", "video/mp4"})],
+    ids=["undeclared", "declared"],
+)
 async def test_rejects_undocumented_media_before_request(
-    tmp_path: Path, mime_type: str
+    tmp_path: Path, mime_type: str, declared: frozenset[str]
 ) -> None:
     client = FakeClient({})
     attachment = _attachment(tmp_path, "attachment", mime_type)
 
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError) as err:
         await async_evaluate(
             client,
-            "gpt-6-luna-decision",
+            "gemini-decision-1",
             _task({"delivered": _noul_question()}, attachments=[attachment]),
+            attachment_mime_types=declared,
         )
 
+    assert err.value.translation_key == "unsupported_attachment_type"
     assert client.calls == []
 
 
@@ -286,7 +293,7 @@ async def test_rejects_unreadable_attachment(tmp_path: Path) -> None:
             client,
             "gpt-6-luna-decision",
             _task({"delivered": _noul_question()}, attachments=[missing]),
-            allowed_image_mime_types=frozenset({"image/png"}),
+            attachment_mime_types=frozenset({"image/png"}),
         )
 
     assert client.calls == []
@@ -303,7 +310,7 @@ async def test_rejects_image_type_not_advertised_by_selected_model(
             client,
             "jev-1.14",
             _task({"delivered": _noul_question()}, attachments=[gif]),
-            allowed_image_mime_types=frozenset({"image/png", "image/jpeg"}),
+            attachment_mime_types=frozenset({"image/png", "image/jpeg"}),
         )
 
     assert client.calls == []
@@ -318,8 +325,8 @@ async def test_rejects_attachments_over_upload_limits_without_request(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sizes: list[int]
 ) -> None:
     client = FakeClient({})
-    monkeypatch.setattr(decisions, "MAX_IMAGE_BYTES", 8)
-    monkeypatch.setattr(decisions, "MAX_TOTAL_IMAGE_BYTES", 10)
+    monkeypatch.setattr(media, "MAX_ATTACHMENT_BYTES", 8)
+    monkeypatch.setattr(media, "MAX_TOTAL_ATTACHMENT_BYTES", 10)
     images = [
         _attachment(tmp_path, f"{index}.png", "image/png", b"x" * size)
         for index, size in enumerate(sizes)
@@ -330,7 +337,7 @@ async def test_rejects_attachments_over_upload_limits_without_request(
             client,
             "gpt-6-luna-decision",
             _task({"delivered": _noul_question()}, attachments=images),
-            allowed_image_mime_types=frozenset({"image/png"}),
+            attachment_mime_types=frozenset({"image/png"}),
         )
 
     assert client.calls == []

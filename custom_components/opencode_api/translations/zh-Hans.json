@@ -110,16 +110,16 @@
     "image_references_unsupported": {
       "message": "OpenCode 图像生成不支持参考图像。"
     },
-    "image_unreadable": {
-      "message": "某个图像附件为空或无法读取。"
+    "attachment_unreadable": {
+      "message": "某个附件为空或无法读取。"
     },
-    "image_too_large": {
-      "message": "图像附件超出了上传大小限制。"
+    "attachments_too_large": {
+      "message": "附件超出了上传大小限制。"
     },
-    "too_many_images": {
-      "message": "OpenCode 每个请求最多接受 {limit} 个图像附件。"
+    "too_many_attachments": {
+      "message": "OpenCode 每个请求最多接受 {limit} 个附件。"
     },
-    "unsupported_image_type": {
+    "unsupported_attachment_type": {
       "message": "所选的 OpenCode 模型不支持 {mime_type} 附件。"
     },
     "tool_loop_limit": {

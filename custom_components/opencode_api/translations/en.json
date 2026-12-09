@@ -110,16 +110,16 @@
     "image_references_unsupported": {
       "message": "OpenCode image generation does not support reference images."
     },
-    "image_unreadable": {
-      "message": "An image attachment is empty or unreadable."
+    "attachment_unreadable": {
+      "message": "An attachment is empty or unreadable."
     },
-    "image_too_large": {
-      "message": "The image attachments exceed the upload size limit."
+    "attachments_too_large": {
+      "message": "The attachments exceed the upload size limit."
     },
-    "too_many_images": {
-      "message": "OpenCode accepts up to {limit} image attachments per request."
+    "too_many_attachments": {
+      "message": "OpenCode accepts up to {limit} attachments per request."
     },
-    "unsupported_image_type": {
+    "unsupported_attachment_type": {
       "message": "The selected OpenCode model does not support {mime_type} attachments."
     },
     "tool_loop_limit": {
