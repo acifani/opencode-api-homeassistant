@@ -41,7 +41,7 @@ __all__ = [
     "OpenCodeResponseError",
 ]
 
-INTEGRATION_VERSION = "0.3.0"
+INTEGRATION_VERSION = "0.4.0"
 USER_AGENT = f"opencode-api-homeassistant/{INTEGRATION_VERSION}"
 OPENCODE_SESSION_HEADER = "x-opencode-session"
 
