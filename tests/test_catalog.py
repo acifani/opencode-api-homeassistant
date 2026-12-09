@@ -610,3 +610,13 @@ def test_routes_are_only_checked_for_features_that_restrict_them() -> None:
 
     [record] = subject.models_for("conversation")
     assert record.base_url == "https://example.test/inference/openai/v1"
+
+
+def test_stt_offers_payg_transcription_models_including_audio_only_ones() -> None:
+    rows = [row for row in _ROWS["payg"] if row["type"] == "transcription"]
+
+    assert ids(catalog(*rows).models_for("stt")) == (
+        "gpt-transcribe",
+        "grok-voice-transcribe-2.0",
+    )
+    assert not catalog(*rows, plan=PLAN_GO).models_for("stt")

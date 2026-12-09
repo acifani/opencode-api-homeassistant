@@ -3,7 +3,7 @@
 A profile is one named, independent Console credential bound to one plan.
 Setup validation uses only the keyed model-list GET, so the flow never spends
 credits on a generation request. Each subentry is one repeatable capability
-(conversation, text task, decision or image task) that the profile's plan and
+(conversation, text task, decision, image task or speech-to-text) that the profile's plan and
 Go acknowledgment allow.
 """
 
@@ -58,6 +58,7 @@ from .const import (
     SUBENTRY_CONVERSATION,
     SUBENTRY_DECISION,
     SUBENTRY_IMAGE_TASK,
+    SUBENTRY_STT,
     SUBENTRY_TEXT_TASK,
     Plan,
 )
@@ -77,9 +78,10 @@ _DEFAULT_TITLES = {
     SUBENTRY_TEXT_TASK: "OpenCode text task",
     SUBENTRY_DECISION: "OpenCode decision",
     SUBENTRY_IMAGE_TASK: "OpenCode image task",
+    SUBENTRY_STT: "OpenCode speech-to-text",
 }
 
-_PROMPT_SUBENTRIES = (SUBENTRY_CONVERSATION, SUBENTRY_TEXT_TASK)
+_PROMPT_SUBENTRIES = (SUBENTRY_CONVERSATION, SUBENTRY_TEXT_TASK, SUBENTRY_STT)
 
 _ERROR_KEYS = {
     "auth": "invalid_api_key",

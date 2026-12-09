@@ -646,3 +646,18 @@ def test_go_usage_requires_go_plan() -> None:
     with pytest.raises(ValueError, match="OpenCode Go"):
         run(make_client(session).async_go_usage())
     assert not session.calls
+
+
+def test_form_payload_is_posted_as_multipart() -> None:
+    session = RecordingSession(_FakeResponse(body='{"text": "hello"}'))
+    form = aiohttp.FormData({"model": "gpt-transcribe"})
+
+    body = run(make_client(session).async_request("audio/transcriptions", form))
+
+    assert body == {"text": "hello"}
+    call = session.call
+    assert call.url == f"{PAYG_BASE}/openai/v1/audio/transcriptions"
+    assert call.kwargs["data"] is form
+    assert "json" not in call.kwargs
+    # aiohttp writes the multipart Content-Type, with its boundary.
+    assert "Content-Type" not in call.kwargs["headers"]

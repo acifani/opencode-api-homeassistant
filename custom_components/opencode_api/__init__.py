@@ -31,6 +31,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = (
     Platform.CONVERSATION,
     Platform.AI_TASK,
+    Platform.STT,
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
 )

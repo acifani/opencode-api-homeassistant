@@ -93,6 +93,7 @@ _ENDPOINTS: dict[str, _Endpoint] = {
         "xai/v1/images/generations", _MAX_IMAGE_RESPONSE_BYTES
     ),
     "xai/v1/images/edits": _Endpoint("xai/v1/images/edits", _MAX_IMAGE_RESPONSE_BYTES),
+    "audio/transcriptions": _Endpoint("openai/v1/audio/transcriptions"),
 }
 
 # Google puts the model ID in the path, so it cannot be a fixed alias. The ID
@@ -317,25 +318,30 @@ class OpenCodeClient:
     async def async_request(
         self,
         path: str,
-        payload: Mapping[str, Any],
+        payload: Mapping[str, Any] | aiohttp.FormData,
         *,
         session_id: str | None = None,
     ) -> Any:
-        """POST a JSON payload to a bare API path and return the raw JSON body.
+        """POST a JSON payload or multipart form to a bare API path.
 
-        For Go chat, pass the Home Assistant conversation ID on every turn.
-        Other endpoints do not send a session header.
+        Returns the raw JSON body. For Go chat, pass the Home Assistant
+        conversation ID on every turn. Other endpoints do not send a session
+        header.
         """
-        if not isinstance(payload, Mapping):
-            raise TypeError("payload must be a mapping")
+        is_form = isinstance(payload, aiohttp.FormData)
+        if not is_form and not isinstance(payload, Mapping):
+            raise TypeError("payload must be a mapping or a form")
         endpoint = self._resolve_endpoint(path)
         headers = self._post_headers(endpoint, session_id)
+        if is_form:
+            # aiohttp writes the multipart Content-Type, with its boundary.
+            del headers["Content-Type"]
         url = f"{_BASE_URLS[self._plan]}/{endpoint.path}"
         return await self._async_request(
             "POST",
             url,
             headers=headers,
-            payload=dict(payload),
+            payload=payload if is_form else dict(payload),
             max_bytes=endpoint.max_bytes,
         )
 
@@ -405,7 +411,7 @@ class OpenCodeClient:
         url: str,
         *,
         headers: dict[str, str],
-        payload: Mapping[str, Any] | None = None,
+        payload: Mapping[str, Any] | aiohttp.FormData | None = None,
         is_models: bool = False,
         max_bytes: int = _MAX_RESPONSE_BYTES,
         timeout: aiohttp.ClientTimeout | None = None,
@@ -415,9 +421,13 @@ class OpenCodeClient:
                 method,
                 url,
                 headers=headers,
-                json=payload,
                 timeout=timeout or (_MODELS_TIMEOUT if is_models else _REQUEST_TIMEOUT),
                 allow_redirects=False,
+                **(
+                    {"data": payload}
+                    if isinstance(payload, aiohttp.FormData)
+                    else {"json": payload}
+                ),
             ) as response:
                 raw = await _read_bounded(response, max_bytes)
                 body = raw.decode(response.charset or "utf-8", errors="replace")

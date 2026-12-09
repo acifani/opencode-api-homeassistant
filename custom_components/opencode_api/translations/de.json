@@ -368,6 +368,60 @@
       "error": {
         "model_not_supported": "Dieses Modell wird in diesem Profil nicht für Bildgenerierung angeboten."
       }
+    },
+    "stt": {
+      "entry_type": "Spracherkennung",
+      "initiate_flow": {
+        "user": "Spracherkennung hinzufügen",
+        "reconfigure": "Spracherkennung neu konfigurieren"
+      },
+      "step": {
+        "init": {
+          "title": "Spracherkennung",
+          "data": {
+            "name": "Name",
+            "model": "Modell",
+            "prompt": "Kontext"
+          },
+          "data_description": {
+            "model": "Die Liste zeigt nur Modelle, die Transkription angeben. [OpenCode-Modelle durchsuchen]({models_url}).",
+            "prompt": "Wird mit jeder Aufnahme gesendet, um die Transkription zu lenken, zum Beispiel Namen oder Begriffe, die richtig geschrieben werden sollen."
+          }
+        },
+        "init_partial": {
+          "title": "Spracherkennung",
+          "description": "Einige Modelle fehlen, weil OpenCode ihre Fähigkeitsangaben noch nicht meldet.",
+          "data": {
+            "name": "Name",
+            "model": "Modell",
+            "prompt": "Kontext"
+          },
+          "data_description": {
+            "model": "Die Liste zeigt nur Modelle, die Transkription angeben. [OpenCode-Modelle durchsuchen]({models_url}).",
+            "prompt": "Wird mit jeder Aufnahme gesendet, um die Transkription zu lenken, zum Beispiel Namen oder Begriffe, die richtig geschrieben werden sollen."
+          }
+        }
+      },
+      "abort": {
+        "entry_not_loaded": "Dieses Profil konnte nicht geladen werden. Behebe den beim Profil angezeigten Fehler und füge dann eine Spracherkennung hinzu.",
+        "reconfigure_successful": "Die Spracherkennung wurde aktualisiert.",
+        "unsupported": "Spracherkennung erfordert ein Profil mit dem Tarif „Nutzungsbasierte Abrechnung“. Füge ein solches Profil hinzu oder wähle eines aus.",
+        "no_models": "Die Modellliste dieses Profils enthält kein Modell, das Transkription unterstützt. Versuche es später erneut.",
+        "reauth_required": "OpenCode hat den API-Schlüssel dieses Profils abgelehnt. Schließe die Aufforderung zur erneuten Authentifizierung ab und versuche es dann erneut.",
+        "permission": "Diesem Schlüssel fehlt die Berechtigung „Models › Request“. Füge sie in der Console hinzu und versuche es dann erneut.",
+        "entitlement": "Der Workspace dieses Schlüssels hat nicht das Abonnement, das der gewählte Tarif benötigt.",
+        "forbidden": "OpenCode hat die Abfrage der Modellliste für diesen Schlüssel verweigert. Prüfe den Geltungsbereich des Schlüssels und den Tarif des Profils.",
+        "budget": "Das Budget oder Guthaben des Kontos ist aufgebraucht. Lade in der Console Guthaben auf oder erhöhe das Budget.",
+        "rate_limited": "OpenCode drosselt die Anfragen für diesen Schlüssel. Warte einen Moment und versuche es erneut.",
+        "cannot_connect": "OpenCode ist nicht erreichbar. Prüfe deine Netzwerkverbindung und versuche es erneut.",
+        "unknown": "Unerwarteter Fehler beim Laden der Modellliste. Details findest du im Home Assistant-Protokoll.",
+        "invalid_catalog": "OpenCode hat eine Modellliste zurückgegeben, die diese Integration nicht lesen kann. Versuche es später erneut.",
+        "incomplete_catalog": "Die Modellliste dieses Profils enthält nicht genügend Fähigkeitsangaben für Transkription. Versuche es später erneut.",
+        "profile_changed": "Der Schlüssel dieses Profils wurde geändert, während das Formular geöffnet war. Öffne das Formular erneut, um ein Modell auszuwählen."
+      },
+      "error": {
+        "model_not_supported": "Dieses Modell wird in diesem Profil nicht für Transkription angeboten."
+      }
     }
   },
   "selector": {

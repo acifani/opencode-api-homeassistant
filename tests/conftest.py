@@ -6,10 +6,14 @@ mocked provider HTTP do not get them, so pure adapter tests stay unaffected.
 
 from __future__ import annotations
 
+import email.parser
+import email.policy
+import json
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
+import aiohttp
 import probatio
 import pytest
 
@@ -24,6 +28,16 @@ GO_MODELS_URL = "https://opencode.ai/inference/go/v1/models"
 CHAT_MODEL_ID = "kimi-k3"
 DECISION_MODEL_ID = "gpt-6-luna-decision"
 IMAGE_MODEL_ID = "gpt-image-2.5-sunburst"
+STT_MODEL_ID = "gpt-transcribe"
+AUDIO_ONLY_STT_MODEL_ID = "grok-voice-transcribe-2.0"
+
+# Rows copied unchanged from OpenCode's pay-as-you-go model list.
+PAYG_ROWS: dict[str, dict[str, Any]] = {
+    row["id"]: row
+    for row in json.loads(
+        (Path(__file__).parent / "fixtures" / "model_rows.json").read_text()
+    )["payg"]
+}
 
 
 def model_record(
@@ -75,6 +89,8 @@ def models_payload() -> dict[str, Any]:
                 ("images",),
                 outputs=("image/png",),
             ),
+            PAYG_ROWS[STT_MODEL_ID],
+            PAYG_ROWS[AUDIO_ONLY_STT_MODEL_ID],
         ],
     }
 
@@ -136,6 +152,25 @@ def _default_for(name: str) -> Any:
     if name == "go_chat_ack":
         return False
     return "test"
+
+
+async def multipart_parts(
+    form: aiohttp.FormData,
+) -> dict[str, tuple[str | None, str, bytes]]:
+    """Render a form as sent and return each part's filename, type and bytes."""
+    payload = form()
+    body = await payload.as_bytes()
+    message = email.parser.BytesParser(policy=email.policy.HTTP).parsebytes(
+        f"Content-Type: {payload.content_type}\r\n\r\n".encode() + body
+    )
+    return {
+        str(part.get_param("name", header="content-disposition")): (
+            part.get_filename(),
+            part.get_content_type(),
+            cast(bytes, part.get_payload(decode=True)),
+        )
+        for part in message.iter_parts()
+    }
 
 
 def post_calls(mock_client: Any) -> list[tuple[str, Any, Any, Any]]:
