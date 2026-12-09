@@ -32,6 +32,7 @@ Add a subentry for each agent or task you want to use.
 | Text task | Generate text or structured data | Pay as you go, Go with acknowledgment |
 | Decision task | Answer typed questions | Pay as you go, Go |
 | Image task | Generate images | Pay as you go only |
+| Speech-to-text | Transcribe speech in a voice pipeline | Pay as you go only |
 
 ## Requirements
 
@@ -56,18 +57,18 @@ To change the profile, open its menu under **Settings** > **Devices & services**
 ### Add a subentry
 
 1. Open the profile and select **Add entry**.
-2. Choose conversation, text task, decision task, or image task.
+2. Choose conversation, text task, decision task, image task, or speech-to-text.
 3. Enter a name.
 4. Choose a model from the list for that type.
 5. For a conversation, select one or more **Home Assistant tools** to let the agent query or control Home Assistant.
 6. To guide a conversation agent or text task, add optional **Instructions**. Conversation instructions support Home Assistant templates; text task instructions are plain text.
 
-The model list shows only models that support the profile's plan and the subentry type. Tools and image input also depend on the model.
+The model list shows only models that support the profile's plan and the subentry type. Tools and attachment types also depend on the model.
 
 ## Use
 
 - **Assist.** Under **Settings** > **Voice assistants**, edit an assistant and choose your OpenCode conversation agent. To let the agent control devices, enable Home Assistant tools on the subentry and expose the relevant entities under **Voice assistants** > **Expose**.
-- **AI Tasks.** In an automation, script, or **Settings** > **Tools** > **Actions**, select `ai_task.generate_data`, `ai_task.evaluate`, or `ai_task.generate_image`. Select the corresponding OpenCode AI Task entity. Image tasks don't accept reference images.
+- **AI Tasks.** In an automation, script, or **Settings** > **Tools** > **Actions**, select `ai_task.generate_data`, `ai_task.evaluate`, or `ai_task.generate_image`. Select the corresponding OpenCode AI Task entity. Image tasks accept reference images only with Grok Imagine and Nano Banana.
 
 The integration sends prompts, supported attachments, and enabled tool results to OpenCode. On Go, it also sends the Home Assistant conversation ID for routing. If you supply a custom ID, don't put sensitive information in it. See [model privacy and retention](https://opencode.ai/docs/console/go/#privacy).
 
@@ -84,7 +85,7 @@ The integration sends prompts, supported attachments, and enabled tool results t
 | No models in the list | Check the key access, plan, and subentry type. |
 | An AI Task model is missing or incompatible | Reconfigure the subentry and select a compatible model. Keep the existing subentry so automations can keep targeting its entity. |
 | Model capability details are unavailable | Try again later, or reconfigure the subentry with another model. |
-| Unsupported attachment | Use up to four PNG, JPEG, GIF, or WebP images totaling 20 MiB or less per request. |
+| Unsupported attachment | Use up to four files totaling 20 MiB or less per request, of types the model lists. Decision tasks accept images only. |
 
 ## Remove
 
