@@ -1485,6 +1485,7 @@ async def test_evaluation_sends_a_listed_models_image_attachment(
     [
         ("jev-1.14", "image/webp"),
         ("gemini-decision-1", "text/csv"),
+        ("gemini-decision-1", ""),
     ],
 )
 async def test_evaluation_names_an_undeclared_attachment_type(
@@ -1501,13 +1502,14 @@ async def test_evaluation_names_an_undeclared_attachment_type(
         subentries=[_subentry(SUBENTRY_DECISION, "Doorbell", model_id)]
     )
     entity_id = _entity_id(hass, entry, SUBENTRY_DECISION)
-    (path,) = _image_files(tmp_path, [16])
+    path = tmp_path / "evidence"
+    path.write_bytes(b"x" * 16)
 
     with pytest.raises(HomeAssistantError) as err:
         await _evaluate_with_attachments(hass, entity_id, [(path, mime_type)])
 
     assert err.value.translation_key == "unsupported_attachment_type"
-    assert err.value.translation_placeholders == {"mime_type": mime_type}
+    assert err.value.translation_placeholders == {"mime_type": mime_type or "unknown"}
     assert not _posts(aioclient_mock, DECISIONS_URL)
 
 

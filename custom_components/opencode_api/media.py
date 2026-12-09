@@ -109,12 +109,16 @@ class AttachmentReader:
     """Read the attachments of one request within the shared budget.
 
     ``accepted`` holds the types the model declares. An attachment is sent
-    under the declared spelling of its type, since that is the spelling the
-    model is known to accept.
+    under a declared spelling of its type, since that is a spelling the model
+    is known to accept: its own when declared, otherwise the first in sort
+    order, so the choice does not depend on set iteration order.
     """
 
     def __init__(self, accepted: Iterable[str]) -> None:
-        self._accepted = {normalize_mime_type(item): item for item in accepted}
+        self._declared = frozenset(item.lower() for item in accepted)
+        self._accepted: dict[str, str] = {}
+        for item in sorted(self._declared, reverse=True):
+            self._accepted[normalize_mime_type(item)] = item
         self._count = 0
         self._remaining = MAX_TOTAL_ATTACHMENT_BYTES
 
@@ -130,7 +134,8 @@ class AttachmentReader:
         """Read one attachment without reading beyond the remaining budget."""
         self.check_count(1)
         normalized = attachment_mime_type(path, mime_type)
-        declared = self._accepted.get(normalized)
+        own = (mime_type or "").partition(";")[0].strip().lower()
+        declared = own if own in self._declared else self._accepted.get(normalized)
         if declared is None:
             raise AttachmentError(
                 translation_key="unsupported_attachment_type",

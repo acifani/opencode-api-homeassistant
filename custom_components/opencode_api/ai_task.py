@@ -179,7 +179,10 @@ class OpenCodeAITaskEntity(ai_task.AITaskEntity):
                 return AttachmentError(
                     translation_key="unsupported_attachment_type",
                     translation_placeholders={
-                        "mime_type": ", ".join(sorted(attachment_types - declared))
+                        "mime_type": ", ".join(
+                            item or "unknown"
+                            for item in sorted(attachment_types - declared)
+                        )
                     },
                 )
         requested: dict[str, Any] = dict(requirements)

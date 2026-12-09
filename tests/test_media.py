@@ -54,6 +54,31 @@ def test_reader_labels_data_with_the_declared_spelling(tmp_path: Path) -> None:
     assert audio.mime_type == "audio/mp3"
 
 
+@pytest.mark.parametrize(
+    ("sent", "expected"),
+    [("audio/mpeg", "audio/mpeg"), ("audio/mp3", "audio/mp3"), ("audio/x-mp3", None)],
+)
+def test_reader_prefers_the_attachments_own_declared_spelling(
+    tmp_path: Path, sent: str, expected: str | None
+) -> None:
+    reader = AttachmentReader({"audio/mp3", "audio/mpeg"})
+    path = _file(tmp_path, "note.mp3")
+
+    if expected is None:
+        with pytest.raises(AttachmentError):
+            reader.read(path, sent)
+    else:
+        assert reader.read(path, sent).mime_type == expected
+
+
+def test_reader_picks_an_alias_spelling_deterministically(tmp_path: Path) -> None:
+    reader = AttachmentReader({"audio/m4a", "audio/x-m4a"})
+
+    attachment = reader.read(_file(tmp_path, "note.m4a"), "audio/mp4")
+
+    assert attachment.mime_type == "audio/m4a"
+
+
 def test_reader_guesses_a_missing_type_from_the_file_name(tmp_path: Path) -> None:
     reader = AttachmentReader({"application/pdf"})
 
