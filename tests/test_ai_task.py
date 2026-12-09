@@ -1738,3 +1738,100 @@ async def test_text_task_returns_a_streamed_plain_reply(
     )
 
     assert result["data"] == "The garage door is open."
+
+
+@pytest.mark.parametrize(
+    ("model_id", "name", "mime_type", "expected"),
+    [
+        (
+            "claude-haiku-5-5",
+            "manual.pdf",
+            "application/pdf",
+            {
+                "type": "file",
+                "file": {
+                    "filename": "manual.pdf",
+                    "file_data": "data:application/pdf;base64,{data}",
+                },
+            },
+        ),
+        (
+            "gemini-4-argon",
+            "doorbell.mp3",
+            "audio/mpeg",
+            {"type": "input_audio", "input_audio": {"data": "{data}", "format": "mp3"}},
+        ),
+        (
+            "kimi-k3",
+            "porch.mov",
+            "video/quicktime",
+            {"type": "video_url", "video_url": {"url": "data:video/mov;base64,{data}"}},
+        ),
+    ],
+    ids=["pdf", "audio", "video"],
+)
+async def test_text_task_sends_a_listed_models_declared_file_type(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    models: dict[str, Any],
+    setup_profile: Callable[..., Any],
+    tmp_path: Path,
+    model_id: str,
+    name: str,
+    mime_type: str,
+    expected: dict[str, Any],
+) -> None:
+    models["data"] = [_listed_row(PLAN_PAYG, model_id)]
+    entry = await setup_profile(
+        subentries=[_subentry(SUBENTRY_TEXT_TASK, "Writer", model_id)]
+    )
+    entity_id = _entity_id(hass, entry, SUBENTRY_TEXT_TASK)
+    _mock_chat(aioclient_mock, "Someone rang.")
+    path = tmp_path / name
+    path.write_bytes(b"x" * 16)
+
+    assert _supports_attachments(hass, entity_id)
+    result = await _generate_with_attachments(hass, entity_id, [(path, mime_type)])
+
+    assert result.data == "Someone rang."
+    [post] = _posts(aioclient_mock, CHAT_URL)
+    encoded = base64.b64encode(b"x" * 16).decode("ascii")
+    part = json.loads(json.dumps(expected).replace("{data}", encoded))
+    assert post[2]["messages"][-1]["content"][-1] == part
+
+
+async def test_text_task_offers_attachments_for_a_document_only_model(
+    hass: HomeAssistant,
+    models: dict[str, Any],
+    setup_profile: Callable[..., Any],
+) -> None:
+    models["data"] = [_vision_chat_model("pdf-chat", "application/pdf")]
+    entry = await setup_profile(
+        subentries=[_subentry(SUBENTRY_TEXT_TASK, "Reader", "pdf-chat")]
+    )
+
+    assert _supports_attachments(hass, _entity_id(hass, entry, SUBENTRY_TEXT_TASK))
+
+
+async def test_text_task_refuses_a_file_type_the_listed_model_omits(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    models: dict[str, Any],
+    setup_profile: Callable[..., Any],
+    tmp_path: Path,
+) -> None:
+    models["data"] = [_listed_row(PLAN_PAYG, "kimi-k3")]
+    entry = await setup_profile(
+        subentries=[_subentry(SUBENTRY_TEXT_TASK, "Writer", "kimi-k3")]
+    )
+    entity_id = _entity_id(hass, entry, SUBENTRY_TEXT_TASK)
+    _mock_chat(aioclient_mock, "unused")
+    path = tmp_path / "doorbell.mp3"
+    path.write_bytes(b"x" * 16)
+
+    with pytest.raises(HomeAssistantError) as err:
+        await _generate_with_attachments(hass, entity_id, [(path, "audio/mpeg")])
+
+    assert err.value.translation_key == "unsupported_attachment_type"
+    assert err.value.translation_placeholders == {"mime_type": "audio/mpeg"}
+    assert not _posts(aioclient_mock, CHAT_URL)

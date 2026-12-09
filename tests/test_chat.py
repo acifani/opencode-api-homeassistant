@@ -512,7 +512,7 @@ async def test_local_image_url_is_not_relabelled_as_an_invalid_completion() -> N
         "content": [{"type": "image_url", "image_url": {"url": "http://host/a.png"}}],
     }
 
-    with pytest.raises(adapter._ImageUrlNotInlined):
+    with pytest.raises(adapter._MediaNotInlined):
         await adapter.async_run_chat_log(
             entry,
             chat_log,
@@ -523,5 +523,163 @@ async def test_local_image_url_is_not_relabelled_as_an_invalid_completion() -> N
                 model="kimi-k3",
                 extra_body={"messages": [remote]},
             ),
+        )
+    assert client.calls == []
+
+
+def _data_url(mime_type: str, data: bytes) -> str:
+    return f"data:{mime_type};base64,{base64.b64encode(data).decode('ascii')}"
+
+
+@pytest.mark.parametrize(
+    ("name", "mime_type", "declared", "expected"),
+    [
+        (
+            "frame.png",
+            "image/png",
+            {"image/png"},
+            {
+                "type": "image_url",
+                "image_url": {
+                    "url": _data_url("image/png", b"bytes"),
+                    "detail": "auto",
+                },
+            },
+        ),
+        (
+            "report.pdf",
+            "application/pdf",
+            {"image/png", "application/pdf"},
+            {
+                "type": "file",
+                "file": {
+                    "filename": "report.pdf",
+                    "file_data": _data_url("application/pdf", b"bytes"),
+                },
+            },
+        ),
+        (
+            "doorbell.wav",
+            "audio/x-wav",
+            {"audio/wav"},
+            {
+                "type": "input_audio",
+                "input_audio": {
+                    "data": base64.b64encode(b"bytes").decode("ascii"),
+                    "format": "wav",
+                },
+            },
+        ),
+        (
+            "doorbell.mp3",
+            "audio/mpeg",
+            {"audio/mp3", "audio/mpeg"},
+            {
+                "type": "input_audio",
+                "input_audio": {
+                    "data": base64.b64encode(b"bytes").decode("ascii"),
+                    "format": "mp3",
+                },
+            },
+        ),
+        (
+            "doorbell.ogg",
+            "audio/ogg",
+            {"audio/ogg"},
+            {
+                "type": "input_audio",
+                "input_audio": {
+                    "data": base64.b64encode(b"bytes").decode("ascii"),
+                    "format": "ogg",
+                },
+            },
+        ),
+        (
+            "porch.mp4",
+            "video/mp4",
+            {"video/mp4"},
+            {
+                "type": "video_url",
+                "video_url": {"url": _data_url("video/mp4", b"bytes")},
+            },
+        ),
+        (
+            "porch.mov",
+            "video/quicktime",
+            {"video/mp4", "video/mov"},
+            {
+                "type": "video_url",
+                "video_url": {"url": _data_url("video/mov", b"bytes")},
+            },
+        ),
+    ],
+    ids=["image", "pdf", "wav-alias", "mpeg", "ogg", "mp4", "quicktime-alias"],
+)
+def test_attachment_part_follows_the_mime_family(
+    tmp_path: Path,
+    name: str,
+    mime_type: str,
+    declared: set[str],
+    expected: dict[str, Any],
+) -> None:
+    path = tmp_path / name
+    path.write_bytes(b"bytes")
+    chat_log: Any = ChatLog(
+        [UserContent("Describe it.", [Attachment(path, mime_type)])], FakeHass()
+    )
+
+    body = adapter.build_payload(
+        chat_log, model="m", attachment_mime_types=frozenset(declared)
+    )
+
+    assert body["messages"][0]["content"] == [
+        {"type": "text", "text": "Describe it."},
+        expected,
+    ]
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        {"type": "video_url", "video_url": {"url": "http://host/a.mp4"}},
+        {"type": "file", "file": {"file_id": "file-1"}},
+        {
+            "type": "file",
+            "file": {"filename": "a.pdf", "file_data": "https://host/a.pdf"},
+        },
+        {
+            "type": "file",
+            "file": {"file_id": "file-1", "file_data": "data:application/pdf;base64,"},
+        },
+        {"type": "input_audio", "input_audio": {"data": "http://host/a.wav"}},
+        {"type": "input_audio", "input_audio": {"data": ""}},
+        {"type": "image_url", "image_url": "data:image/png;base64,eA=="},
+        {"type": "audio_url", "audio_url": {"url": "data:audio/wav;base64,eA=="}},
+    ],
+    ids=[
+        "video-url",
+        "file-id",
+        "file-url",
+        "file-id-with-data",
+        "audio-url",
+        "audio-empty",
+        "image-url-string",
+        "unknown-part",
+    ],
+)
+async def test_media_not_inlined_fails_before_the_request(
+    part: dict[str, Any],
+) -> None:
+    client = FakeClient({})
+    chat_log: Any = ChatLog([], FakeHass())
+
+    with pytest.raises(adapter._MediaNotInlined):
+        await anext(
+            adapter.async_chat(
+                client,
+                chat_log,
+                model="m",
+                extra_body={"messages": [{"role": "user", "content": [part]}]},
+            )
         )
     assert client.calls == []

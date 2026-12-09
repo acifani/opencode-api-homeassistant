@@ -227,12 +227,12 @@ class OpenCodeTextTaskEntity(OpenCodeAITaskEntity):
         model_id: str,
         record: ModelRecord | None,
     ) -> None:
-        """Allow attachments unless the verified model accepts no image type."""
+        """Allow attachments unless the verified model accepts no file type."""
         super().__init__(entry, subentry, model_id)
         features = ai_task.AITaskEntityFeature.GENERATE_DATA
         # An unverified model still accepts attachments so the task can verify
         # it and report an actionable error instead of HA rejecting the call.
-        if record is None or image_types(record.attachment_mime_types):
+        if record is None or record.attachment_mime_types:
             features |= ai_task.AITaskEntityFeature.SUPPORT_ATTACHMENTS
         self._attr_supported_features = features
 

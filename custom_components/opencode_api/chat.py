@@ -17,7 +17,12 @@ from homeassistant.helpers.llm import ToolInput
 
 from .client import OpenCodeAuthError, OpenCodeError
 from .const import DOMAIN
-from .media import IMAGE_MIME_TYPES, AttachmentReader, image_types
+from .media import (
+    IMAGE_MIME_TYPES,
+    AttachmentReader,
+    InlineAttachment,
+    normalize_mime_type,
+)
 
 if TYPE_CHECKING:
     from homeassistant.components.conversation import ChatLog
@@ -69,8 +74,8 @@ class _InvalidChatCompletion(ValueError):
     """The provider reply cannot be used as a complete assistant turn."""
 
 
-class _ImageUrlNotInlined(RuntimeError):
-    """A payload carried an image URL; the adapter must only emit inline data."""
+class _MediaNotInlined(RuntimeError):
+    """A payload referenced media by URL or ID; the adapter must only inline it."""
 
 
 class ChatCompletionsClient(Protocol):
@@ -105,11 +110,49 @@ def _tool_schema(
     }
 
 
-def _user_message(content: Any, image_parts: list[dict[str, Any]]) -> dict[str, Any]:
+def _user_message(
+    content: Any, attachment_parts: list[dict[str, Any]]
+) -> dict[str, Any]:
     """Convert user content and its attachments to one Chat Completions message."""
     text = content.content or ""
     parts: list[dict[str, Any]] = [{"type": "text", "text": text}] if text else []
-    return {"role": "user", "content": parts + image_parts if image_parts else text}
+    return {
+        "role": "user",
+        "content": parts + attachment_parts if attachment_parts else text,
+    }
+
+
+# Chat Completions names audio formats rather than MIME types. OpenAI defines
+# only "wav" and "mp3"; any other declared format is named by its subtype and
+# left to OpenCode's translation to the model's own API.
+_AUDIO_FORMATS = {"audio/mpeg": "mp3", "audio/mp4": "m4a"}
+
+
+def _attachment_part(name: str, attachment: InlineAttachment) -> dict[str, Any]:
+    """Build the Chat Completions content part for one inline attachment."""
+    mime_type = normalize_mime_type(attachment.mime_type)
+    family, _, subtype = mime_type.partition("/")
+    if family == "image":
+        return {
+            "type": "image_url",
+            "image_url": {"url": attachment.data_url, "detail": "auto"},
+        }
+    if family == "audio":
+        return {
+            "type": "input_audio",
+            "input_audio": {
+                "data": attachment.base64,
+                "format": _AUDIO_FORMATS.get(mime_type, subtype),
+            },
+        }
+    if family == "video":
+        # Chat Completions defines no video part. OpenCode documents video_url
+        # with a data URL for the chat-style parts of decision requests.
+        return {"type": "video_url", "video_url": {"url": attachment.data_url}}
+    return {
+        "type": "file",
+        "file": {"filename": name, "file_data": attachment.data_url},
+    }
 
 
 def build_payload(
@@ -135,20 +178,18 @@ def build_payload(
         custom_serializer = getattr(llm_api, "custom_serializer", None)
 
     messages: list[dict[str, Any]] = []
-    # Only image parts are built here, so other declared types are refused.
-    reader = AttachmentReader(image_types(attachment_mime_types))
+    reader = AttachmentReader(attachment_mime_types)
     for content in chat_log.content:
         if content.role == "system":
             if content.content:
                 messages.append({"role": "system", "content": content.content})
         elif content.role == "user":
-            image_parts = []
+            attachment_parts = []
             for attachment in content.attachments or ():
-                url = reader.read(Path(attachment.path), attachment.mime_type).data_url
-                image_parts.append(
-                    {"type": "image_url", "image_url": {"url": url, "detail": "auto"}}
-                )
-            messages.append(_user_message(content, image_parts))
+                path = Path(attachment.path)
+                inline = reader.read(path, attachment.mime_type)
+                attachment_parts.append(_attachment_part(path.name, inline))
+            messages.append(_user_message(content, attachment_parts))
         elif content.role == "assistant":
             message: dict[str, Any] = {
                 "role": "assistant",
@@ -200,7 +241,7 @@ def build_payload(
         body["stream"] = True
         body.pop("stream_options", None)
 
-    _reject_local_image_urls(body)
+    _reject_media_not_inlined(body)
     return body
 
 
@@ -215,19 +256,43 @@ def _tool_definition(
     return {"type": "function", "function": function}
 
 
-def _reject_local_image_urls(body: Mapping[str, Any]) -> None:
-    """Fail closed if an image part ever carries a URL instead of inline bytes."""
+def _is_inline_part(part: Mapping[str, Any]) -> bool:
+    """Tell whether a content part carries only text or inline bytes."""
+    kind = part.get("type")
+    if kind == "text":
+        return True
+    if kind in ("image_url", "video_url"):
+        url = part.get(kind)
+        return isinstance(url, Mapping) and str(url.get("url", "")).startswith("data:")
+    if kind == "file":
+        file = part.get("file")
+        return (
+            isinstance(file, Mapping)
+            and "file_id" not in file
+            and str(file.get("file_data", "")).startswith("data:")
+        )
+    if kind == "input_audio":
+        audio = part.get("input_audio")
+        data = audio.get("data") if isinstance(audio, Mapping) else None
+        # Base64 has no colon, so any URL scheme is refused.
+        return isinstance(data, str) and bool(data) and ":" not in data
+    return False
+
+
+def _reject_media_not_inlined(body: Mapping[str, Any]) -> None:
+    """Fail closed if a part ever points at media instead of carrying its bytes.
+
+    Attachments are files on Home Assistant's disk, so a URL or file ID in a
+    part can only name something OpenCode should not be asked to fetch.
+    """
     for message in body.get("messages", ()):
         content = message.get("content")
         if not isinstance(content, list):
             continue
         for part in content:
-            if part.get("type") != "image_url":
-                continue
-            url = part.get("image_url", {}).get("url", "")
-            if not url.startswith("data:"):
-                raise _ImageUrlNotInlined(
-                    "Image input must be inlined, never a local or remote URL"
+            if not isinstance(part, Mapping) or not _is_inline_part(part):
+                raise _MediaNotInlined(
+                    "Media input must be inlined, never a local or remote URL"
                 )
 
 
