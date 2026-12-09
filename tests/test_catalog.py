@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from typing import Any, cast
 
 import pytest
@@ -126,14 +128,38 @@ def test_tools_requires_explicit_support() -> None:
     )
 
 
-def test_image_input_requires_declared_image_modality() -> None:
+def test_attachment_types_must_all_be_declared() -> None:
     subject = catalog(
         model("text-only", inputs=("text",)),
         model("image-ready", inputs=("text", "image/jpeg")),
+        model("pdf-ready", inputs=("text", "image/jpeg", "application/pdf")),
     )
 
-    assert ids(subject.models_for("text_task", image_input=True)) == ("image-ready",)
-    assert ids(subject.models_for("text_task")) == ("text-only", "image-ready")
+    assert ids(
+        subject.models_for("text_task", attachment_types=frozenset({"image/jpeg"}))
+    ) == ("image-ready", "pdf-ready")
+    assert ids(
+        subject.models_for(
+            "text_task", attachment_types=frozenset({"image/jpeg", "application/pdf"})
+        )
+    ) == ("pdf-ready",)
+    assert ids(subject.models_for("text_task")) == (
+        "text-only",
+        "image-ready",
+        "pdf-ready",
+    )
+
+
+def test_attachment_types_match_declared_aliases() -> None:
+    subject = catalog(
+        model("spelled-short", inputs=("text", "video/mov", "audio/mp3")),
+        model("spelled-iana", inputs=("text", "video/quicktime", "audio/mpeg")),
+    )
+    from_home_assistant = frozenset({"video/quicktime", "audio/mpeg"})
+
+    assert ids(
+        subject.models_for("text_task", attachment_types=from_home_assistant)
+    ) == ("spelled-short", "spelled-iana")
 
 
 def test_feature_requires_its_model_type() -> None:
@@ -189,15 +215,15 @@ def test_decision_requires_decision_protocol_and_output() -> None:
     ] == [("systemone", "decisions"), ("openai-decisions", "decisions")]
 
 
-def test_model_exposes_only_supported_image_mime_types() -> None:
+def test_record_lists_every_declared_attachment_type() -> None:
     subject = catalog(
-        model("png", inputs=("text", "image/png", "image/tiff")),
-        model("tiff-only", inputs=("text", "image/tiff")),
+        model(
+            "mixed", inputs=("text", "image/png", "image/tiff", "audio", "audio/mp3")
+        ),
     )
 
-    [png] = subject.models_for("text_task", image_input=True)
-    assert png.id == "png"
-    assert png.image_input_mime_types == {"image/png"}
+    [mixed] = subject.models_for("text_task")
+    assert mixed.attachment_mime_types == {"image/png", "image/tiff", "audio/mp3"}
 
 
 def test_image_task_requires_image_protocol_and_output() -> None:
@@ -325,23 +351,21 @@ def test_mixed_catalog_triages_all_four_statuses() -> None:
         {"id": "basic", "name": "basic", "object": "model", "owned_by": "opencode"},
         model("no-tools", tools=False),
     )
-    requirements = {"tools": True}
-
     assert (
-        subject.model_status("ready", "conversation", **requirements)
+        subject.model_status("ready", "conversation", tools=True)
         is ModelStatus.ELIGIBLE
     )
     assert subject.model_status("basic", "conversation") is ModelStatus.INCOMPLETE
     assert (
-        subject.model_status("no-tools", "conversation", **requirements)
+        subject.model_status("no-tools", "conversation", tools=True)
         is ModelStatus.INCOMPATIBLE
     )
     assert (
-        subject.model_status("missing", "conversation", **requirements)
+        subject.model_status("missing", "conversation", tools=True)
         is ModelStatus.ABSENT
     )
-    assert subject.has_incomplete_models_for("conversation", **requirements) is True
-    assert ids(subject.models_for("conversation", **requirements)) == ("ready",)
+    assert subject.has_incomplete_models_for("conversation", tools=True) is True
+    assert ids(subject.models_for("conversation", tools=True)) == ("ready",)
 
 
 def test_list_and_lookup_agree_when_provider_repeats_an_id() -> None:
@@ -399,13 +423,20 @@ def test_unreadable_route_metadata_does_not_verify_a_model() -> None:
 
 def test_explicit_mismatch_takes_precedence_over_unknown() -> None:
     subject = catalog(model("text-only", inputs=("text",), tools=None))
-    requirements = {"tools": True, "image_input": True}
+    images = frozenset({"image/png"})
 
     assert (
-        subject.model_status("text-only", "conversation", **requirements)
+        subject.model_status(
+            "text-only", "conversation", tools=True, attachment_types=images
+        )
         is ModelStatus.INCOMPATIBLE
     )
-    assert subject.has_incomplete_models_for("conversation", **requirements) is False
+    assert (
+        subject.has_incomplete_models_for(
+            "conversation", tools=True, attachment_types=images
+        )
+        is False
+    )
 
 
 def test_unknown_and_false_capabilities_are_distinguished() -> None:
@@ -426,21 +457,24 @@ def test_unknown_and_false_capabilities_are_distinguished() -> None:
     assert subject.models_for("conversation", tools=True) == ()
 
 
-def test_image_input_capability_comes_from_documented_modalities() -> None:
+def test_attachment_capability_comes_from_documented_modalities() -> None:
     subject = catalog(
         model("image-ready", inputs=("text", "image/jpeg"), tools=None),
         model("text-only", inputs=("text",), tools=None),
     )
+    jpeg = frozenset({"image/jpeg"})
 
     assert (
-        subject.model_status("image-ready", "conversation", image_input=True)
+        subject.model_status("image-ready", "conversation", attachment_types=jpeg)
         is ModelStatus.ELIGIBLE
     )
     assert (
-        subject.model_status("text-only", "conversation", image_input=True)
+        subject.model_status("text-only", "conversation", attachment_types=jpeg)
         is ModelStatus.INCOMPATIBLE
     )
-    assert ids(subject.models_for("conversation", image_input=True)) == ("image-ready",)
+    assert ids(subject.models_for("conversation", attachment_types=jpeg)) == (
+        "image-ready",
+    )
 
 
 def test_incompleteness_is_scoped_to_the_feature() -> None:
@@ -482,3 +516,92 @@ def test_catalog_without_unknown_capabilities_is_healthy() -> None:
     )
 
     assert subject.has_incomplete_models_for("conversation", tools=True) is False
+
+
+# Rows copied unchanged from OpenCode's live model lists for each plan.
+_ROWS: dict[str, list[dict[str, Any]]] = json.loads(
+    (Path(__file__).parent / "fixtures" / "model_rows.json").read_text()
+)
+
+
+def listed(plan: Plan) -> Catalog:
+    return catalog(*_ROWS[plan], plan=plan)
+
+
+def test_listed_image_task_offers_only_the_openai_images_route() -> None:
+    subject = listed(PLAN_PAYG)
+
+    [record] = subject.models_for("image_task")
+
+    assert record.id == "gpt-image-2.5-sunburst"
+    assert record.base_url == "https://opencode.ai/inference/openai/v1"
+    for model_id in ("grok-imagine-image-2.0", "gemini-nano-banana-2.1"):
+        assert subject.model_status(model_id, "image_task") is ModelStatus.INCOMPATIBLE
+
+
+@pytest.mark.parametrize(
+    ("plan", "base_url"),
+    [
+        (PLAN_PAYG, "https://opencode.ai/inference/systemone/v1"),
+        (PLAN_GO, "https://opencode.ai/inference/go/systemone/v1"),
+    ],
+)
+def test_listed_decision_record_keeps_the_declared_route(
+    plan: Plan, base_url: str
+) -> None:
+    record = listed(plan).model_for("gemini-decision-1", "decision")
+
+    assert record is not None
+    assert record.protocol == "decisions"
+    assert record.base_url == base_url
+    assert {"image/png", "audio/mp3", "audio/mpeg", "video/mov", "application/pdf"} <= (
+        record.attachment_mime_types
+    )
+    assert "text" not in record.attachment_mime_types
+
+
+def test_listed_decision_attachments_follow_each_models_declared_types() -> None:
+    subject = listed(PLAN_GO)
+    audio = frozenset({"audio/wav"})
+    quicktime = frozenset({"video/quicktime"})
+
+    assert (
+        subject.model_status("gemini-decision-1", "decision", attachment_types=audio)
+        is ModelStatus.ELIGIBLE
+    )
+    assert (
+        subject.model_status(
+            "gemini-decision-1", "decision", attachment_types=quicktime
+        )
+        is ModelStatus.ELIGIBLE
+    )
+    assert (
+        subject.model_status("gpt-6-luna-decision", "decision", attachment_types=audio)
+        is ModelStatus.INCOMPATIBLE
+    )
+    assert (
+        subject.model_status(
+            "jev-1.14", "decision", attachment_types=frozenset({"image/webp"})
+        )
+        is ModelStatus.INCOMPATIBLE
+    )
+
+
+def test_image_route_without_a_base_url_is_incomplete() -> None:
+    row = model(
+        "unrouted", model_type="image", protocols=("images",), outputs=("image/png",)
+    )
+    del row["api"]["images"]["base_url"]
+    subject = catalog(row)
+
+    assert subject.model_status("unrouted", "image_task") is ModelStatus.INCOMPLETE
+    assert subject.has_incomplete_models_for("image_task") is True
+
+
+def test_routes_are_only_checked_for_features_that_restrict_them() -> None:
+    subject = catalog(
+        model("elsewhere", base_url="https://example.test/inference/openai/v1"),
+    )
+
+    [record] = subject.models_for("conversation")
+    assert record.base_url == "https://example.test/inference/openai/v1"

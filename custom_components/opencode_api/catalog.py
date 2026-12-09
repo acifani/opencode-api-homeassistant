@@ -1,13 +1,15 @@
 """Parse the Console model list and select models by Home Assistant feature."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from types import MappingProxyType
 from typing import Any
 
 from .const import PLAN_GO, PLAN_PAYG, Plan
-from .media import SUPPORTED_IMAGE_MIME_TYPES
+from .media import declared_attachment_types, normalize_mime_type
 
-_OPENAI_IMAGES_BASE_URL = "https://opencode.ai/inference/openai/v1"
+_OPENAI_V1_BASE_URL = "https://opencode.ai/inference/openai/v1"
 _TEXT_PROTOCOLS = ("chat-completions", "messages", "responses", "generate-content")
 
 
@@ -31,7 +33,11 @@ class ModelRecord:
     id: str
     name: str
     protocol: str
-    image_input_mime_types: frozenset[str]
+    # The declared spelling of every non-text input type the model accepts.
+    attachment_mime_types: frozenset[str]
+    # The declared base URL of the route the model was selected for, or None
+    # when the model declares none.
+    base_url: str | None
     status: str | None = None
 
 
@@ -42,11 +48,11 @@ class _Model:
     model_type: str | None
     protocols: frozenset[str]
     malformed_protocols: frozenset[str]
+    base_urls: Mapping[str, str]
     inputs: frozenset[str] | None
     outputs: frozenset[str] | None
     tools: bool | None
     free: bool
-    openai_images: bool | None
     status: str | None = None
 
 
@@ -56,6 +62,8 @@ class _FeatureRule:
     protocols: tuple[str, ...]
     output: str
     payg_only: bool = False
+    # Routes this integration can call. None accepts any declared route.
+    base_urls: frozenset[str] | None = None
 
 
 _CHAT = _FeatureRule(frozenset({"chat"}), _TEXT_PROTOCOLS, "text")
@@ -66,7 +74,11 @@ _FEATURES: dict[str, _FeatureRule] = {
         frozenset({"decision"}), ("decisions", "systemone"), "decision"
     ),
     "image_task": _FeatureRule(
-        frozenset({"image"}), ("images",), "image/", payg_only=True
+        frozenset({"image"}),
+        ("images",),
+        "image/",
+        payg_only=True,
+        base_urls=frozenset({_OPENAI_V1_BASE_URL}),
     ),
 }
 
@@ -144,14 +156,12 @@ def _parse_model(raw: Any) -> _Model | None:
             for key, value in api.items()
             if isinstance(key, str) and not isinstance(value, dict)
         )
-    images_api = api.get("images") if isinstance(api, dict) else None
-    openai_images: bool | None = None
-    if isinstance(images_api, dict):
-        base_url = images_api.get("base_url")
-        if base_url == _OPENAI_IMAGES_BASE_URL:
-            openai_images = True
-        elif isinstance(base_url, str) and base_url:
-            openai_images = False
+    base_urls: dict[str, str] = {}
+    if isinstance(api, dict):
+        for key in protocols:
+            base_url = api[key].get("base_url")
+            if isinstance(base_url, str) and base_url:
+                base_urls[key] = base_url
 
     modalities = raw.get("modalities")
     inputs = _strings(modalities.get("input")) if isinstance(modalities, dict) else None
@@ -176,11 +186,11 @@ def _parse_model(raw: Any) -> _Model | None:
         model_type=model_type,
         protocols=protocols,
         malformed_protocols=malformed_protocols,
+        base_urls=MappingProxyType(base_urls),
         inputs=inputs,
         outputs=outputs,
         tools=tools,
         free=_is_free(raw.get("cost")),
-        openai_images=openai_images,
         status=status if isinstance(status, str) and status else None,
     )
 
@@ -221,11 +231,13 @@ class Catalog:
         feature: str,
         *,
         tools: bool = False,
-        image_input: bool = False,
+        attachment_types: frozenset[str] = frozenset(),
     ) -> tuple[ModelRecord, ...]:
         """Return models that explicitly support a feature and every requirement.
 
-        Each ID is listed once, using its first eligible row, matching model_for.
+        ``attachment_types`` holds normalized MIME types; the model must declare
+        every one of them. Each ID is listed once, using its first eligible row,
+        matching model_for.
         """
         rule = _feature_rule(feature)
         records: dict[str, ModelRecord] = {}
@@ -235,7 +247,7 @@ class Catalog:
                     model,
                     rule,
                     tools=tools,
-                    image_input=image_input,
+                    attachment_types=attachment_types,
                 )
                 is ModelStatus.ELIGIBLE
             ):
@@ -248,7 +260,7 @@ class Catalog:
         feature: str,
         *,
         tools: bool = False,
-        image_input: bool = False,
+        attachment_types: frozenset[str] = frozenset(),
     ) -> ModelStatus:
         """Classify one provider ID for a feature and the capabilities it requires.
 
@@ -264,7 +276,7 @@ class Catalog:
             group,
             rule,
             tools=tools,
-            image_input=image_input,
+            attachment_types=attachment_types,
         )
 
     def model_for(
@@ -273,7 +285,7 @@ class Catalog:
         feature: str,
         *,
         tools: bool = False,
-        image_input: bool = False,
+        attachment_types: frozenset[str] = frozenset(),
     ) -> ModelRecord | None:
         """Return the first eligible duplicate row's record, or None."""
         rule = _feature_rule(feature)
@@ -283,7 +295,7 @@ class Catalog:
                     model,
                     rule,
                     tools=tools,
-                    image_input=image_input,
+                    attachment_types=attachment_types,
                 )
                 is ModelStatus.ELIGIBLE
             ):
@@ -295,7 +307,7 @@ class Catalog:
         feature: str,
         *,
         tools: bool = False,
-        image_input: bool = False,
+        attachment_types: frozenset[str] = frozenset(),
     ) -> bool:
         """Return whether a known ID might serve the feature once metadata is filled in.
 
@@ -308,7 +320,7 @@ class Catalog:
                 group,
                 rule,
                 tools=tools,
-                image_input=image_input,
+                attachment_types=attachment_types,
             )
             is ModelStatus.INCOMPLETE
             for group in self._by_id.values()
@@ -320,7 +332,7 @@ class Catalog:
         rule: _FeatureRule,
         *,
         tools: bool,
-        image_input: bool,
+        attachment_types: frozenset[str],
     ) -> ModelStatus:
         """Aggregate duplicate rows for one ID; the best row decides."""
         incomplete = False
@@ -329,7 +341,7 @@ class Catalog:
                 model,
                 rule,
                 tools=tools,
-                image_input=image_input,
+                attachment_types=attachment_types,
             )
             if status is ModelStatus.ELIGIBLE:
                 return ModelStatus.ELIGIBLE
@@ -343,7 +355,7 @@ class Catalog:
         rule: _FeatureRule,
         *,
         tools: bool,
-        image_input: bool,
+        attachment_types: frozenset[str],
     ) -> ModelStatus:
         """Classify one parsed model; an explicit mismatch beats unknown metadata."""
         if rule.payg_only and self._plan != PLAN_PAYG:
@@ -355,16 +367,30 @@ class Catalog:
             return ModelStatus.INCOMPATIBLE
         if model.model_type is None:
             unknown = True
+        # OpenCode: "Free-tier chat models require OpenCode; use paid models or
+        # Go from other clients" (https://opencode.ai/docs/console/models). Go
+        # lists its free chat models as Go models, so they stay on Go.
         if model.model_type == "chat" and self._plan == PLAN_PAYG and model.free:
             return ModelStatus.INCOMPATIBLE
 
-        if rule.payg_only:
-            if model.openai_images is False:
-                return ModelStatus.INCOMPATIBLE
-            if model.openai_images is None:
+        declared = [
+            protocol for protocol in rule.protocols if protocol in model.protocols
+        ]
+        if (
+            declared
+            and rule.base_urls is not None
+            and not any(
+                model.base_urls.get(protocol) in rule.base_urls for protocol in declared
+            )
+        ):
+            if any(protocol not in model.base_urls for protocol in declared):
+                # A route without a base URL may still be one this integration
+                # can call.
                 unknown = True
+            else:
+                return ModelStatus.INCOMPATIBLE
 
-        if not any(protocol in model.protocols for protocol in rule.protocols):
+        if not declared:
             if (
                 any(
                     protocol in model.malformed_protocols for protocol in rule.protocols
@@ -390,9 +416,10 @@ class Catalog:
             return ModelStatus.INCOMPATIBLE
 
         if (
-            image_input
+            attachment_types
             and model.inputs is not None
-            and not (model.inputs & SUPPORTED_IMAGE_MIME_TYPES)
+            and not attachment_types
+            <= {normalize_mime_type(item) for item in model.inputs}
         ):
             return ModelStatus.INCOMPATIBLE
 
@@ -407,7 +434,6 @@ class Catalog:
     @staticmethod
     def _record(model: _Model, rule: _FeatureRule) -> ModelRecord:
         """Build the entity-facing record for a model already known to be eligible."""
-        image_types = (model.inputs or frozenset()) & SUPPORTED_IMAGE_MIME_TYPES
         # Console translates text requests across API families and accepts the
         # OpenAI Decisions format for System One models, so the record names the
         # feature's canonical protocol rather than the model's declared one.
@@ -415,9 +441,21 @@ class Catalog:
             id=model.id,
             name=model.name,
             protocol=rule.protocols[0],
-            image_input_mime_types=image_types,
+            attachment_mime_types=declared_attachment_types(model.inputs or ()),
+            base_url=_route_base_url(model, rule),
             status=model.status,
         )
+
+
+def _route_base_url(model: _Model, rule: _FeatureRule) -> str | None:
+    """Return the base URL of the first declared route the rule accepts."""
+    for protocol in rule.protocols:
+        if protocol not in model.protocols:
+            continue
+        base_url = model.base_urls.get(protocol)
+        if rule.base_urls is None or base_url in rule.base_urls:
+            return base_url
+    return None
 
 
 def _feature_rule(feature: str) -> _FeatureRule:

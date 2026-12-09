@@ -110,16 +110,16 @@
     "image_references_unsupported": {
       "message": "OpenCode の画像生成は参照画像をサポートしていません。"
     },
-    "image_unreadable": {
-      "message": "添付画像が空であるか、読み取れません。"
+    "attachment_unreadable": {
+      "message": "添付ファイルが空であるか、読み取れません。"
     },
-    "image_too_large": {
-      "message": "添付画像がアップロードサイズの上限を超えています。"
+    "attachments_too_large": {
+      "message": "添付ファイルがアップロードサイズの上限を超えています。"
     },
-    "too_many_images": {
-      "message": "OpenCode が受け付ける添付画像は、1 リクエストあたり {limit} 枚までです。"
+    "too_many_attachments": {
+      "message": "OpenCode が受け付ける添付ファイルは、1 リクエストあたり {limit} 個までです。"
     },
-    "unsupported_image_type": {
+    "unsupported_attachment_type": {
       "message": "選択した OpenCode モデルは {mime_type} の添付ファイルをサポートしていません。"
     },
     "tool_loop_limit": {

@@ -110,16 +110,16 @@
     "image_references_unsupported": {
       "message": "La generazione di immagini di OpenCode non supporta immagini di riferimento."
     },
-    "image_unreadable": {
-      "message": "Un'immagine allegata è vuota o illeggibile."
+    "attachment_unreadable": {
+      "message": "Un allegato è vuoto o illeggibile."
     },
-    "image_too_large": {
-      "message": "Le immagini allegate superano il limite di dimensione per il caricamento."
+    "attachments_too_large": {
+      "message": "Gli allegati superano il limite di dimensione per il caricamento."
     },
-    "too_many_images": {
-      "message": "OpenCode accetta al massimo {limit} immagini allegate per richiesta."
+    "too_many_attachments": {
+      "message": "OpenCode accetta al massimo {limit} allegati per richiesta."
     },
-    "unsupported_image_type": {
+    "unsupported_attachment_type": {
       "message": "Il modello OpenCode selezionato non supporta allegati {mime_type}."
     },
     "tool_loop_limit": {

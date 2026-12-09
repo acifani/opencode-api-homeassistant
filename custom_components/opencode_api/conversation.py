@@ -17,6 +17,7 @@ from . import OpenCodeConfigEntry
 from .catalog import ModelRecord
 from .chat import async_chat, async_run_chat_log
 from .const import DOMAIN, SUBENTRY_CONVERSATION
+from .media import mime_types_of
 
 PARALLEL_UPDATES = 0
 
@@ -107,7 +108,7 @@ class OpenCodeConversationEntity(conversation.ConversationEntity):
                 self.entry.runtime_data.client,
                 chat_log,
                 model=record.id,
-                allowed_image_mime_types=record.image_input_mime_types,
+                attachment_mime_types=record.attachment_mime_types,
             ),
         )
 
@@ -116,19 +117,20 @@ class OpenCodeConversationEntity(conversation.ConversationEntity):
 
         A subentry records the model chosen in the config flow. The catalog is
         refreshed periodically, and capabilities are checked on every turn because
-        tools are opt in and a user can attach an image later. The returned
-        record also carries the image media types the model accepts.
+        tools are opt in and a user can attach a file later. The returned
+        record also carries the attachment types the model accepts.
         """
         options = self.subentry.data
         tools = bool(options.get(CONF_LLM_HASS_API))
-        image_input = any(
-            getattr(content, "attachments", None)
+        attachment_types = mime_types_of(
+            attachment
             for content in chat_log.content
             if content.role == "user"
+            for attachment in content.attachments or ()
         )
 
         eligible = self.entry.runtime_data.catalog.models_for(
-            "conversation", tools=tools, image_input=image_input
+            "conversation", tools=tools, attachment_types=attachment_types
         )
         configured = options.get(CONF_MODEL)
 

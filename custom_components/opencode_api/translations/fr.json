@@ -110,16 +110,16 @@
     "image_references_unsupported": {
       "message": "La génération d'images d'OpenCode ne prend pas en charge les images de référence."
     },
-    "image_unreadable": {
-      "message": "Une image jointe est vide ou illisible."
+    "attachment_unreadable": {
+      "message": "Une pièce jointe est vide ou illisible."
     },
-    "image_too_large": {
-      "message": "Les images jointes dépassent la taille maximale d'envoi."
+    "attachments_too_large": {
+      "message": "Les pièces jointes dépassent la taille maximale d'envoi."
     },
-    "too_many_images": {
-      "message": "OpenCode accepte jusqu'à {limit} images jointes par requête."
+    "too_many_attachments": {
+      "message": "OpenCode accepte jusqu'à {limit} pièces jointes par requête."
     },
-    "unsupported_image_type": {
+    "unsupported_attachment_type": {
       "message": "Le modèle OpenCode sélectionné ne prend pas en charge les pièces jointes {mime_type}."
     },
     "tool_loop_limit": {

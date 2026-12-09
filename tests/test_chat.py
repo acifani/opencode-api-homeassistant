@@ -13,6 +13,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolInput
 
 from custom_components.opencode_api import chat as adapter
+from custom_components.opencode_api import media
 from custom_components.opencode_api.client import (
     OpenCodeAuthError,
     OpenCodeBudgetError,
@@ -25,7 +26,7 @@ from custom_components.opencode_api.client import (
     OpenCodeRateLimitError,
     OpenCodeResponseError,
 )
-from custom_components.opencode_api.media import ImageInputError
+from custom_components.opencode_api.media import AttachmentError
 
 
 @dataclass
@@ -349,10 +350,10 @@ async def test_invalid_tool_call_is_not_emitted(name: str, arguments: str) -> No
 @pytest.mark.parametrize(
     ("sizes", "mime_type", "expected_key"),
     [
-        ([9], "image/png", "image_too_large"),
-        ([6, 6], "image/png", "image_too_large"),
-        ([1] * 5, "image/png", "too_many_images"),
-        ([1], "image/gif", "unsupported_image_type"),
+        ([9], "image/png", "attachments_too_large"),
+        ([6, 6], "image/png", "attachments_too_large"),
+        ([1] * 5, "image/png", "too_many_attachments"),
+        ([1], "image/gif", "unsupported_attachment_type"),
     ],
 )
 async def test_invalid_image_history_fails_before_the_request(
@@ -362,8 +363,8 @@ async def test_invalid_image_history_fails_before_the_request(
     mime_type: str,
     expected_key: str,
 ) -> None:
-    monkeypatch.setattr(adapter, "MAX_IMAGE_BYTES", 8)
-    monkeypatch.setattr(adapter, "MAX_TOTAL_IMAGE_BYTES", 10)
+    monkeypatch.setattr(media, "MAX_ATTACHMENT_BYTES", 8)
+    monkeypatch.setattr(media, "MAX_TOTAL_ATTACHMENT_BYTES", 10)
     client = FakeClient({})
     user_messages = []
     for index, size in enumerate(sizes):
@@ -372,13 +373,13 @@ async def test_invalid_image_history_fails_before_the_request(
         user_messages.append(UserContent("image", [Attachment(path, mime_type)]))
     chat_log: Any = ChatLog(user_messages, FakeHass(), conversation_id="s")
 
-    with pytest.raises(ImageInputError) as excinfo:
+    with pytest.raises(AttachmentError) as excinfo:
         await anext(
             adapter.async_chat(
                 client,
                 chat_log,
                 model="kimi-k3",
-                allowed_image_mime_types=frozenset({"image/png"}),
+                attachment_mime_types=frozenset({"image/png"}),
             )
         )
 

@@ -110,16 +110,16 @@
     "image_references_unsupported": {
       "message": "Генерация изображений OpenCode не поддерживает референсные изображения."
     },
-    "image_unreadable": {
-      "message": "Вложенное изображение пустое или нечитаемое."
+    "attachment_unreadable": {
+      "message": "Вложение пустое или нечитаемое."
     },
-    "image_too_large": {
-      "message": "Вложенные изображения превышают ограничение на размер загрузки."
+    "attachments_too_large": {
+      "message": "Вложения превышают ограничение на размер загрузки."
     },
-    "too_many_images": {
-      "message": "OpenCode принимает не более {limit} вложенных изображений на запрос."
+    "too_many_attachments": {
+      "message": "OpenCode принимает не более {limit} вложений на запрос."
     },
-    "unsupported_image_type": {
+    "unsupported_attachment_type": {
       "message": "Выбранная модель OpenCode не поддерживает вложения типа {mime_type}."
     },
     "tool_loop_limit": {

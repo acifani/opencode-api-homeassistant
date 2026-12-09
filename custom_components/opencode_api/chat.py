@@ -7,7 +7,6 @@ from contextlib import aclosing
 from dataclasses import dataclass
 from functools import partial
 from json import JSONDecodeError, dumps, loads
-from mimetypes import guess_file_type
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -18,15 +17,7 @@ from homeassistant.helpers.llm import ToolInput
 
 from .client import OpenCodeAuthError, OpenCodeError
 from .const import DOMAIN
-from .media import (
-    MAX_IMAGE_BYTES,
-    MAX_IMAGE_PARTS,
-    MAX_TOTAL_IMAGE_BYTES,
-    SUPPORTED_IMAGE_MIME_TYPES,
-    ImageInputError,
-    normalize_image_mime_type,
-    read_inline_image,
-)
+from .media import IMAGE_MIME_TYPES, AttachmentReader, image_types
 
 if TYPE_CHECKING:
     from homeassistant.components.conversation import ChatLog
@@ -114,24 +105,6 @@ def _tool_schema(
     }
 
 
-def _encode_attachment(
-    attachment: Any, allowed_image_mime_types: frozenset[str], byte_limit: int
-) -> tuple[str, int]:
-    path = Path(attachment.path)
-    mime_type = normalize_image_mime_type(
-        attachment.mime_type or guess_file_type(path)[0] or ""
-    )
-    if (
-        mime_type not in SUPPORTED_IMAGE_MIME_TYPES
-        or mime_type not in allowed_image_mime_types
-    ):
-        raise ImageInputError(
-            translation_key="unsupported_image_type",
-            translation_placeholders={"mime_type": mime_type or "unknown"},
-        )
-    return read_inline_image(path, mime_type, byte_limit=byte_limit)
-
-
 def _user_message(content: Any, image_parts: list[dict[str, Any]]) -> dict[str, Any]:
     """Convert user content and its attachments to one Chat Completions message."""
     text = content.content or ""
@@ -148,7 +121,7 @@ def build_payload(
     temperature: float | None = None,
     max_tokens: int | None = None,
     extra_body: Mapping[str, Any] | None = None,
-    allowed_image_mime_types: frozenset[str] = SUPPORTED_IMAGE_MIME_TYPES,
+    attachment_mime_types: frozenset[str] = IMAGE_MIME_TYPES,
 ) -> dict[str, Any]:
     """Build one Chat Completions body from a chat log and its LLM API tools.
 
@@ -162,8 +135,8 @@ def build_payload(
         custom_serializer = getattr(llm_api, "custom_serializer", None)
 
     messages: list[dict[str, Any]] = []
-    image_count = 0
-    remaining = MAX_TOTAL_IMAGE_BYTES
+    # Only image parts are built here, so other declared types are refused.
+    reader = AttachmentReader(image_types(attachment_mime_types))
     for content in chat_log.content:
         if content.role == "system":
             if content.content:
@@ -171,18 +144,7 @@ def build_payload(
         elif content.role == "user":
             image_parts = []
             for attachment in content.attachments or ():
-                image_count += 1
-                if image_count > MAX_IMAGE_PARTS:
-                    raise ImageInputError(
-                        translation_key="too_many_images",
-                        translation_placeholders={"limit": str(MAX_IMAGE_PARTS)},
-                    )
-                url, size = _encode_attachment(
-                    attachment,
-                    allowed_image_mime_types,
-                    min(MAX_IMAGE_BYTES, remaining),
-                )
-                remaining -= size
+                url = reader.read(Path(attachment.path), attachment.mime_type).data_url
                 image_parts.append(
                     {"type": "image_url", "image_url": {"url": url, "detail": "auto"}}
                 )
@@ -449,7 +411,7 @@ async def async_chat(
     temperature: float | None = None,
     max_tokens: int | None = None,
     extra_body: Mapping[str, Any] | None = None,
-    allowed_image_mime_types: frozenset[str] = SUPPORTED_IMAGE_MIME_TYPES,
+    attachment_mime_types: frozenset[str] = IMAGE_MIME_TYPES,
 ) -> AsyncGenerator[AssistantContentDeltaDict]:
     """Run one streamed Chat Completions turn and yield HA-native content deltas.
 
@@ -469,7 +431,7 @@ async def async_chat(
             temperature=temperature,
             max_tokens=max_tokens,
             extra_body=extra_body,
-            allowed_image_mime_types=allowed_image_mime_types,
+            attachment_mime_types=attachment_mime_types,
         )
     )
     allowed_tools = {tool["function"]["name"] for tool in body.get("tools", ())}

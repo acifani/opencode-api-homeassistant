@@ -110,16 +110,16 @@
     "image_references_unsupported": {
       "message": "Die Bildgenerierung von OpenCode unterstützt keine Referenzbilder."
     },
-    "image_unreadable": {
-      "message": "Ein Bildanhang ist leer oder nicht lesbar."
+    "attachment_unreadable": {
+      "message": "Ein Anhang ist leer oder nicht lesbar."
     },
-    "image_too_large": {
-      "message": "Die Bildanhänge überschreiten die maximale Upload-Größe."
+    "attachments_too_large": {
+      "message": "Die Anhänge überschreiten die maximale Upload-Größe."
     },
-    "too_many_images": {
-      "message": "OpenCode akzeptiert bis zu {limit} Bildanhänge pro Anfrage."
+    "too_many_attachments": {
+      "message": "OpenCode akzeptiert bis zu {limit} Anhänge pro Anfrage."
     },
-    "unsupported_image_type": {
+    "unsupported_attachment_type": {
       "message": "Das gewählte OpenCode-Modell unterstützt keine {mime_type}-Anhänge."
     },
     "tool_loop_limit": {

@@ -32,7 +32,7 @@ from pytest_homeassistant.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
-from custom_components.opencode_api import chat as chat_module
+from custom_components.opencode_api import media
 from custom_components.opencode_api.chat import MAX_TOOL_ITERATIONS
 from custom_components.opencode_api.const import (
     CONF_GO_CHAT_ACK,
@@ -1415,6 +1415,104 @@ async def test_attachment_support_follows_advertised_image_input(
     assert not supports(SUBENTRY_DECISION, "Text decider")
 
 
+def _listed_row(plan: str, model_id: str) -> dict[str, Any]:
+    """Return a row copied unchanged from OpenCode's live model list."""
+    rows = json.loads(
+        (Path(__file__).parent / "fixtures" / "model_rows.json").read_text()
+    )
+    return next(row for row in rows[plan] if row["id"] == model_id)
+
+
+async def _evaluate_with_attachments(
+    hass: HomeAssistant, entity_id: str, media: list[tuple[Path, str]]
+) -> ai_task.EvaluationTaskResult:
+    """Run an evaluation whose attachments resolve to the given files."""
+    resolved = [
+        media_source.PlayMedia(
+            url=f"http://example.com/{path.name}", mime_type=mime, path=path
+        )
+        for path, mime in media
+    ]
+    with patch(
+        "homeassistant.components.media_source.async_resolve_media",
+        side_effect=resolved,
+    ):
+        return await ai_task.async_evaluate(
+            hass,
+            task_name="look",
+            entity_id=entity_id,
+            questions={"delivered": {"type": "noul", "instructions": "Delivered?"}},
+            attachments=[
+                {"media_content_id": f"media-source://media/{path.name}"}
+                for path, _mime in media
+            ],
+        )
+
+
+async def test_evaluation_sends_a_listed_models_image_attachment(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    models: dict[str, Any],
+    setup_profile: Callable[..., Any],
+    tmp_path: Path,
+) -> None:
+    models["data"] = [_listed_row(PLAN_PAYG, "gemini-decision-1")]
+    entry = await setup_profile(
+        subentries=[_subentry(SUBENTRY_DECISION, "Doorbell", "gemini-decision-1")]
+    )
+    entity_id = _entity_id(hass, entry, SUBENTRY_DECISION)
+    aioclient_mock.post(
+        DECISIONS_URL,
+        json={
+            "answers": [{"type": "predicate", "name": "delivered", "probability": 1}]
+        },
+    )
+    (path,) = _image_files(tmp_path, [16])
+
+    assert _supports_attachments(hass, entity_id)
+    result = await _evaluate_with_attachments(hass, entity_id, [(path, "image/jpg")])
+
+    assert result.answers["delivered"] == ai_task.NoulAnswer(noul=1.0)
+    [post] = _posts(aioclient_mock, DECISIONS_URL)
+    encoded = base64.b64encode(b"x" * 16).decode("ascii")
+    assert post[2]["input"][0]["content"] == [
+        {"type": "input_image", "image_url": f"data:image/jpeg;base64,{encoded}"}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("model_id", "mime_type"),
+    [
+        ("jev-1.14", "image/webp"),
+        ("gemini-decision-1", "text/csv"),
+        ("gemini-decision-1", ""),
+    ],
+)
+async def test_evaluation_names_an_undeclared_attachment_type(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    models: dict[str, Any],
+    setup_profile: Callable[..., Any],
+    tmp_path: Path,
+    model_id: str,
+    mime_type: str,
+) -> None:
+    models["data"] = [_listed_row(PLAN_PAYG, model_id)]
+    entry = await setup_profile(
+        subentries=[_subentry(SUBENTRY_DECISION, "Doorbell", model_id)]
+    )
+    entity_id = _entity_id(hass, entry, SUBENTRY_DECISION)
+    path = tmp_path / "evidence"
+    path.write_bytes(b"x" * 16)
+
+    with pytest.raises(HomeAssistantError) as err:
+        await _evaluate_with_attachments(hass, entity_id, [(path, mime_type)])
+
+    assert err.value.translation_key == "unsupported_attachment_type"
+    assert err.value.translation_placeholders == {"mime_type": mime_type or "unknown"}
+    assert not _posts(aioclient_mock, DECISIONS_URL)
+
+
 async def test_text_task_sends_attachment_as_inline_data_url(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
@@ -1471,7 +1569,7 @@ async def test_text_task_rejects_unsupported_attachment_type_without_request(
     with pytest.raises(HomeAssistantError) as err:
         await _generate_with_attachments(hass, entity_id, [(path, mime_type)])
 
-    assert err.value.translation_key == "unsupported_image_type"
+    assert err.value.translation_key == "unsupported_attachment_type"
     assert not _posts(aioclient_mock, CHAT_URL)
 
 
@@ -1495,7 +1593,7 @@ async def test_text_task_rejects_more_than_four_images_without_request(
             hass, entity_id, [(path, "image/png") for path in paths]
         )
 
-    assert err.value.translation_key == "too_many_images"
+    assert err.value.translation_key == "too_many_attachments"
     assert not _posts(aioclient_mock, CHAT_URL)
 
 
@@ -1521,8 +1619,8 @@ async def test_text_task_rejects_oversized_images_without_request(
     )
     entity_id = _entity_id(hass, entry, SUBENTRY_TEXT_TASK)
     _mock_chat(aioclient_mock, "unused")
-    monkeypatch.setattr(chat_module, "MAX_IMAGE_BYTES", per_image_limit)
-    monkeypatch.setattr(chat_module, "MAX_TOTAL_IMAGE_BYTES", total_limit)
+    monkeypatch.setattr(media, "MAX_ATTACHMENT_BYTES", per_image_limit)
+    monkeypatch.setattr(media, "MAX_TOTAL_ATTACHMENT_BYTES", total_limit)
     paths = _image_files(tmp_path, sizes)
 
     with pytest.raises(HomeAssistantError) as err:
@@ -1530,7 +1628,7 @@ async def test_text_task_rejects_oversized_images_without_request(
             hass, entity_id, [(path, "image/png") for path in paths]
         )
 
-    assert err.value.translation_key == "image_too_large"
+    assert err.value.translation_key == "attachments_too_large"
     assert not _posts(aioclient_mock, CHAT_URL)
 
 
