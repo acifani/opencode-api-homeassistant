@@ -110,6 +110,12 @@
     "image_references_unsupported": {
       "message": "Dieses Bildmodell akzeptiert keine Referenzbilder."
     },
+    "image_prompt_blocked": {
+      "message": "Das Bildmodell hat diesen Prompt blockiert."
+    },
+    "image_not_generated": {
+      "message": "Das Modell hat kein Bild zurückgegeben. Möglicherweise hat es die Anfrage abgelehnt; versuche einen anderen Prompt."
+    },
     "attachment_unreadable": {
       "message": "Ein Anhang ist leer oder nicht lesbar."
     },

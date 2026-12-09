@@ -248,7 +248,7 @@ def test_image_task_requires_image_protocol_and_output() -> None:
     assert ids(subject.models_for("image_task")) == ("images",)
 
 
-def test_image_task_offers_only_payg_openai_and_xai_images_routes() -> None:
+def test_image_task_offers_only_payg_openai_xai_and_google_images_routes() -> None:
     images = [
         model(
             name,
@@ -267,6 +267,7 @@ def test_image_task_offers_only_payg_openai_and_xai_images_routes() -> None:
 
     assert ids(catalog(*images, plan=PLAN_PAYG).models_for("image_task")) == (
         "openai",
+        "gemini",
         "grok",
     )
     assert catalog(*images, plan=PLAN_GO).models_for("image_task") == ()
@@ -531,7 +532,7 @@ def listed(plan: Plan) -> Catalog:
     return catalog(*_ROWS[plan], plan=plan)
 
 
-def test_listed_image_task_offers_the_openai_and_xai_images_routes() -> None:
+def test_listed_image_task_offers_the_openai_xai_and_google_images_routes() -> None:
     subject = listed(PLAN_PAYG)
 
     assert [
@@ -539,11 +540,8 @@ def test_listed_image_task_offers_the_openai_and_xai_images_routes() -> None:
     ] == [
         ("gpt-image-2.5-sunburst", "https://opencode.ai/inference/openai/v1"),
         ("grok-imagine-image-2.0", "https://opencode.ai/inference/xai/v1"),
+        ("gemini-nano-banana-2.1", "https://opencode.ai/inference/google/v1beta"),
     ]
-    assert (
-        subject.model_status("gemini-nano-banana-2.1", "image_task")
-        is ModelStatus.INCOMPATIBLE
-    )
 
 
 @pytest.mark.parametrize(

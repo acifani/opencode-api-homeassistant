@@ -110,6 +110,12 @@
     "image_references_unsupported": {
       "message": "Este modelo de imagen no admite imágenes de referencia."
     },
+    "image_prompt_blocked": {
+      "message": "El modelo de imagen bloqueó este prompt."
+    },
+    "image_not_generated": {
+      "message": "El modelo no devolvió ninguna imagen. Es posible que haya rechazado la solicitud; prueba con otro prompt."
+    },
     "attachment_unreadable": {
       "message": "Un archivo adjunto está vacío o no se puede leer."
     },

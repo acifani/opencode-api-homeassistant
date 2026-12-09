@@ -11,6 +11,7 @@ from .media import declared_attachment_types, normalize_mime_type
 
 _OPENAI_V1_BASE_URL = "https://opencode.ai/inference/openai/v1"
 _XAI_V1_BASE_URL = "https://opencode.ai/inference/xai/v1"
+_GOOGLE_V1BETA_BASE_URL = "https://opencode.ai/inference/google/v1beta"
 _TEXT_PROTOCOLS = ("chat-completions", "messages", "responses", "generate-content")
 
 
@@ -79,7 +80,9 @@ _FEATURES: dict[str, _FeatureRule] = {
         ("images",),
         "image/",
         payg_only=True,
-        base_urls=frozenset({_OPENAI_V1_BASE_URL, _XAI_V1_BASE_URL}),
+        base_urls=frozenset(
+            {_OPENAI_V1_BASE_URL, _XAI_V1_BASE_URL, _GOOGLE_V1BETA_BASE_URL}
+        ),
     ),
 }
 

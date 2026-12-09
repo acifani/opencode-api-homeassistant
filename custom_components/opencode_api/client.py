@@ -95,6 +95,12 @@ _ENDPOINTS: dict[str, _Endpoint] = {
     "xai/v1/images/edits": _Endpoint("xai/v1/images/edits", _MAX_IMAGE_RESPONSE_BYTES),
 }
 
+# Google puts the model ID in the path, so it cannot be a fixed alias. The ID
+# pattern keeps path separators, queries and escapes out of the URL.
+_GOOGLE_GENERATE_CONTENT_PATH = re.compile(
+    r"google/v1beta/models/[A-Za-z0-9][A-Za-z0-9._-]{0,127}:generateContent"
+)
+
 _SESSION_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 _ENCODED_CONVERSATION_PREFIX = "ha-sha256:"
 
@@ -383,6 +389,8 @@ class OpenCodeClient:
         if not isinstance(path, str):
             raise TypeError("path must be a string")
         key = path.strip().strip("/")
+        if _GOOGLE_GENERATE_CONTENT_PATH.fullmatch(key):
+            return _Endpoint(key, _MAX_IMAGE_RESPONSE_BYTES)
         try:
             return _ENDPOINTS[key]
         except KeyError:
