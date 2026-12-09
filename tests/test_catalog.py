@@ -248,7 +248,7 @@ def test_image_task_requires_image_protocol_and_output() -> None:
     assert ids(subject.models_for("image_task")) == ("images",)
 
 
-def test_image_task_offers_only_payg_openai_images_route() -> None:
+def test_image_task_offers_only_payg_openai_and_xai_images_routes() -> None:
     images = [
         model(
             name,
@@ -265,7 +265,10 @@ def test_image_task_offers_only_payg_openai_images_route() -> None:
         ]
     ]
 
-    assert ids(catalog(*images, plan=PLAN_PAYG).models_for("image_task")) == ("openai",)
+    assert ids(catalog(*images, plan=PLAN_PAYG).models_for("image_task")) == (
+        "openai",
+        "grok",
+    )
     assert catalog(*images, plan=PLAN_GO).models_for("image_task") == ()
 
 
@@ -528,15 +531,19 @@ def listed(plan: Plan) -> Catalog:
     return catalog(*_ROWS[plan], plan=plan)
 
 
-def test_listed_image_task_offers_only_the_openai_images_route() -> None:
+def test_listed_image_task_offers_the_openai_and_xai_images_routes() -> None:
     subject = listed(PLAN_PAYG)
 
-    [record] = subject.models_for("image_task")
-
-    assert record.id == "gpt-image-2.5-sunburst"
-    assert record.base_url == "https://opencode.ai/inference/openai/v1"
-    for model_id in ("grok-imagine-image-2.0", "gemini-nano-banana-2.1"):
-        assert subject.model_status(model_id, "image_task") is ModelStatus.INCOMPATIBLE
+    assert [
+        (record.id, record.base_url) for record in subject.models_for("image_task")
+    ] == [
+        ("gpt-image-2.5-sunburst", "https://opencode.ai/inference/openai/v1"),
+        ("grok-imagine-image-2.0", "https://opencode.ai/inference/xai/v1"),
+    ]
+    assert (
+        subject.model_status("gemini-nano-banana-2.1", "image_task")
+        is ModelStatus.INCOMPATIBLE
+    )
 
 
 @pytest.mark.parametrize(

@@ -43,7 +43,7 @@ from .const import (
     SUBENTRY_TEXT_TASK,
 )
 from .decisions import async_evaluate
-from .images import async_generate_image
+from .images import accepts_references, async_generate_image
 from .media import (
     AttachmentError,
     image_types,
@@ -381,9 +381,12 @@ class OpenCodeImageTaskEntity(OpenCodeAITaskEntity):
         model_id: str,
         record: ModelRecord | None,
     ) -> None:
-        """Declare only image generation; reference images are not supported."""
+        """Allow attachments unless the verified model's route takes no references."""
         super().__init__(entry, subentry, model_id)
-        self._attr_supported_features = ai_task.AITaskEntityFeature.GENERATE_IMAGE
+        features = ai_task.AITaskEntityFeature.GENERATE_IMAGE
+        if record is None or accepts_references(record):
+            features |= ai_task.AITaskEntityFeature.SUPPORT_ATTACHMENTS
+        self._attr_supported_features = features
 
     @override
     async def _async_generate_image(
@@ -391,11 +394,15 @@ class OpenCodeImageTaskEntity(OpenCodeAITaskEntity):
     ) -> ai_task.GenImageTaskResult:
         """Decode inline image data into a native AI Task result."""
         runtime = self.entry.runtime_data
-        await self._async_resolve(runtime, SUBENTRY_IMAGE_TASK)
+        _catalog, record = await self._async_resolve(
+            runtime,
+            SUBENTRY_IMAGE_TASK,
+            attachment_types=mime_types_of(task.attachments or ()),
+        )
         try:
             result = await async_generate_image(
                 runtime.client,
-                self.model_id,
+                record,
                 task,
                 conversation_id=chat_log.conversation_id,
             )

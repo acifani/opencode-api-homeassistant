@@ -89,6 +89,10 @@ _ENDPOINTS: dict[str, _Endpoint] = {
     ),
     "decisions": _Endpoint("openai/v1/decisions"),
     "images": _Endpoint("openai/v1/images/generations", _MAX_IMAGE_RESPONSE_BYTES),
+    "xai/v1/images/generations": _Endpoint(
+        "xai/v1/images/generations", _MAX_IMAGE_RESPONSE_BYTES
+    ),
+    "xai/v1/images/edits": _Endpoint("xai/v1/images/edits", _MAX_IMAGE_RESPONSE_BYTES),
 }
 
 _SESSION_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")

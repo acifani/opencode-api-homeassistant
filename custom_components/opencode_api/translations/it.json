@@ -108,7 +108,7 @@
       "message": "OpenCode si è rifiutato di rispondere alla domanda {question}."
     },
     "image_references_unsupported": {
-      "message": "La generazione di immagini di OpenCode non supporta immagini di riferimento."
+      "message": "Questo modello di immagini non accetta immagini di riferimento."
     },
     "attachment_unreadable": {
       "message": "Un allegato è vuoto o illeggibile."
@@ -321,7 +321,7 @@
       "step": {
         "init": {
           "title": "Attività di immagini",
-          "description": "Le attività di immagini non accettano immagini di riferimento.",
+          "description": "Solo alcuni modelli di immagini accettano immagini di riferimento.",
           "data": {
             "name": "Nome",
             "model": "Modello"
@@ -332,7 +332,7 @@
         },
         "init_partial": {
           "title": "Attività di immagini",
-          "description": "Le attività di immagini non accettano immagini di riferimento. Alcuni modelli mancano perché OpenCode non ne riporta ancora i dettagli sulle capacità.",
+          "description": "Solo alcuni modelli di immagini accettano immagini di riferimento. Alcuni modelli mancano perché OpenCode non ne riporta ancora i dettagli sulle capacità.",
           "data": {
             "name": "Nome",
             "model": "Modello"

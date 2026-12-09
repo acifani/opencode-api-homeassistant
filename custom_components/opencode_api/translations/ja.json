@@ -108,7 +108,7 @@
       "message": "OpenCode が質問 {question} への回答を拒否しました。"
     },
     "image_references_unsupported": {
-      "message": "OpenCode の画像生成は参照画像をサポートしていません。"
+      "message": "この画像モデルは参照画像を受け付けません。"
     },
     "attachment_unreadable": {
       "message": "添付ファイルが空であるか、読み取れません。"
@@ -321,7 +321,7 @@
       "step": {
         "init": {
           "title": "画像タスク",
-          "description": "画像タスクは参照画像を受け付けません。",
+          "description": "参照画像を受け付ける画像モデルは一部のみです。",
           "data": {
             "name": "名前",
             "model": "モデル"
@@ -332,7 +332,7 @@
         },
         "init_partial": {
           "title": "画像タスク",
-          "description": "画像タスクは参照画像を受け付けません。OpenCode がまだ機能の詳細を報告していないため、一部のモデルが表示されていません。",
+          "description": "参照画像を受け付ける画像モデルは一部のみです。OpenCode がまだ機能の詳細を報告していないため、一部のモデルが表示されていません。",
           "data": {
             "name": "名前",
             "model": "モデル"

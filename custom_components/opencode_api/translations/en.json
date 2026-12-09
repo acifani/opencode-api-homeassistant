@@ -108,7 +108,7 @@
       "message": "OpenCode refused to answer question {question}."
     },
     "image_references_unsupported": {
-      "message": "OpenCode image generation does not support reference images."
+      "message": "This image model does not accept reference images."
     },
     "attachment_unreadable": {
       "message": "An attachment is empty or unreadable."
@@ -321,7 +321,7 @@
       "step": {
         "init": {
           "title": "Image task",
-          "description": "Image tasks don't accept reference images.",
+          "description": "Only some image models accept reference images.",
           "data": {
             "name": "Name",
             "model": "Model"
@@ -332,7 +332,7 @@
         },
         "init_partial": {
           "title": "Image task",
-          "description": "Image tasks don't accept reference images. Some models are missing because OpenCode does not report their capability details yet.",
+          "description": "Only some image models accept reference images. Some models are missing because OpenCode does not report their capability details yet.",
           "data": {
             "name": "Name",
             "model": "Model"
