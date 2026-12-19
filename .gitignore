@@ -28,3 +28,6 @@ snapshots/*/.failed/
 .vscode/
 .DS_Store
 *.swp
+
+.env
+.worktrees/
