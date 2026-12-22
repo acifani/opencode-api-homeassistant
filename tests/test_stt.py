@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import wave
 from collections.abc import AsyncIterator
+from dataclasses import replace
 
 import pytest
 from homeassistant.components import stt
@@ -49,7 +50,9 @@ METADATA = stt.SpeechMetadata(
 
 
 async def _transcribe(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    metadata: stt.SpeechMetadata = METADATA,
 ) -> stt.SpeechResult:
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -74,13 +77,13 @@ async def _transcribe(
     assert entity_id is not None
     entity = stt.async_get_speech_to_text_entity(hass, entity_id)
     assert entity is not None
-    assert entity.check_metadata(METADATA)
+    assert entity.check_metadata(metadata)
 
     async def stream() -> AsyncIterator[bytes]:
         yield PCM[:100]
         yield PCM[100:]
 
-    result = await entity.async_process_audio_stream(METADATA, stream())
+    result = await entity.async_process_audio_stream(metadata, stream())
     await hass.async_block_till_done()
     return result
 
@@ -106,6 +109,29 @@ async def test_transcribes_wav_with_the_model_and_prompt(
             wav_file.getframerate(),
         ) == (1, 2, 16000)
         assert wav_file.readframes(wav_file.getnframes()) == PCM
+
+
+@pytest.mark.parametrize(
+    ("language", "sent"), [("en-US", b"en"), ("zh-CN", b"zh"), ("fil-PH", None)]
+)
+async def test_sends_the_pipeline_language_as_a_two_letter_code(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    language: str,
+    sent: bytes | None,
+) -> None:
+    aioclient_mock.post(TRANSCRIPTIONS_URL, json={"text": "Hi"})
+
+    await _transcribe(hass, aioclient_mock, replace(METADATA, language=language))
+
+    (call,) = post_calls(aioclient_mock)
+    parts = await multipart_parts(call[2])
+    assert "language" not in parts
+    if sent is None:
+        assert "languages[]" not in parts
+    else:
+        assert parts["languages[]"] == (None, "text/plain", sent)
+    assert list(parts)[-1] == "file"
 
 
 async def test_rejected_key_is_an_error_and_starts_reauth(
