@@ -197,7 +197,7 @@
             "reasoning_effort": "Denkaufwand"
           },
           "data_description": {
-            "reasoning_effort": "Wie viel das Modell nachdenkt, bevor es antwortet. Höhere Stufen dauern länger und kosten mehr. Leer lassen, um die Standardvorgabe des Anbieters zu verwenden."
+            "reasoning_effort": "Wie viel das Modell nachdenkt, bevor es antwortet. Höhere Stufen dauern länger und kosten mehr. „Automatisch“ verwendet die Standardvorgabe des Anbieters."
           }
         }
       },
@@ -263,7 +263,7 @@
             "reasoning_effort": "Denkaufwand"
           },
           "data_description": {
-            "reasoning_effort": "Wie viel das Modell nachdenkt, bevor es antwortet. Höhere Stufen dauern länger und kosten mehr. Leer lassen, um die Standardvorgabe des Anbieters zu verwenden."
+            "reasoning_effort": "Wie viel das Modell nachdenkt, bevor es antwortet. Höhere Stufen dauern länger und kosten mehr. „Automatisch“ verwendet die Standardvorgabe des Anbieters."
           }
         }
       },
@@ -453,6 +453,7 @@
     },
     "reasoning_effort": {
       "options": {
+        "auto": "Automatisch",
         "none": "Keiner",
         "minimal": "Minimal",
         "low": "Niedrig",

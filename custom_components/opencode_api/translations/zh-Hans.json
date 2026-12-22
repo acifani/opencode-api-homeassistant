@@ -197,7 +197,7 @@
             "reasoning_effort": "推理强度"
           },
           "data_description": {
-            "reasoning_effort": "模型在回答前思考的程度。级别越高，耗时越长，费用越高。留空则使用提供商的默认设置。"
+            "reasoning_effort": "模型在回答前思考的程度。级别越高，耗时越长，费用越高。“自动”使用提供商的默认设置。"
           }
         }
       },
@@ -263,7 +263,7 @@
             "reasoning_effort": "推理强度"
           },
           "data_description": {
-            "reasoning_effort": "模型在回答前思考的程度。级别越高，耗时越长，费用越高。留空则使用提供商的默认设置。"
+            "reasoning_effort": "模型在回答前思考的程度。级别越高，耗时越长，费用越高。“自动”使用提供商的默认设置。"
           }
         }
       },
@@ -453,6 +453,7 @@
     },
     "reasoning_effort": {
       "options": {
+        "auto": "自动",
         "none": "无",
         "minimal": "最低",
         "low": "低",

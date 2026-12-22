@@ -197,7 +197,7 @@
             "reasoning_effort": "Livello di ragionamento"
           },
           "data_description": {
-            "reasoning_effort": "Quanto ragiona il modello prima di rispondere. I livelli più alti richiedono più tempo e costano di più. Lascia vuoto per usare il valore predefinito del fornitore."
+            "reasoning_effort": "Quanto ragiona il modello prima di rispondere. I livelli più alti richiedono più tempo e costano di più. \"Automatico\" usa il valore predefinito del fornitore."
           }
         }
       },
@@ -263,7 +263,7 @@
             "reasoning_effort": "Livello di ragionamento"
           },
           "data_description": {
-            "reasoning_effort": "Quanto ragiona il modello prima di rispondere. I livelli più alti richiedono più tempo e costano di più. Lascia vuoto per usare il valore predefinito del fornitore."
+            "reasoning_effort": "Quanto ragiona il modello prima di rispondere. I livelli più alti richiedono più tempo e costano di più. \"Automatico\" usa il valore predefinito del fornitore."
           }
         }
       },
@@ -453,6 +453,7 @@
     },
     "reasoning_effort": {
       "options": {
+        "auto": "Automatico",
         "none": "Nessuno",
         "minimal": "Minimo",
         "low": "Basso",

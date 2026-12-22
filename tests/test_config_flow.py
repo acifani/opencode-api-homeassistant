@@ -1321,11 +1321,11 @@ def _reasoning_chat(model_id: str, *efforts: str) -> dict[str, Any]:
     return row
 
 
-def _effort_field(flow: Any) -> tuple[list[str], str | None]:
-    """Return the offered effort levels and the one the form suggests."""
+def _effort_field(flow: Any) -> tuple[list[str], str]:
+    """Return the offered effort levels and the preselected one."""
     [(marker, selector)] = flow["data_schema"].schema.items()
     assert marker == CONF_REASONING_EFFORT
-    return selector.config["options"], (marker.description or {}).get("suggested_value")
+    return selector.config["options"], marker.default()
 
 
 @pytest.mark.parametrize("kind", [SUBENTRY_CONVERSATION, SUBENTRY_TEXT_TASK])
@@ -1348,7 +1348,7 @@ async def test_model_step_saves_changes_and_clears_the_effort(
     flow = await _open_add(hass, entry, kind)
     flow = await submit_subentry_form(flow, {"name": "Mine", CONF_MODEL: "thinker"})
     assert flow["step_id"] == "model"
-    assert _effort_field(flow) == (["low", "max"], None)
+    assert _effort_field(flow) == (["auto", "low", "max"], "auto")
     result = await submit_subentry_form(flow, {CONF_REASONING_EFFORT: "max"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -1362,11 +1362,14 @@ async def test_model_step_saves_changes_and_clears_the_effort(
         return await submit_subentry_form(flow, {CONF_MODEL: model})
 
     # A level the new model does not declare is not carried over.
-    assert _effort_field(await reconfigure("other")) == (["none", "high"], None)
+    assert _effort_field(await reconfigure("other")) == (
+        ["auto", "none", "high"],
+        "auto",
+    )
 
     flow = await reconfigure("thinker")
-    assert _effort_field(flow) == (["low", "max"], "max")
-    result = await hass.config_entries.subentries.async_configure(flow["flow_id"], {})
+    assert _effort_field(flow) == (["auto", "low", "max"], "max")
+    result = await submit_subentry_form(flow, {CONF_REASONING_EFFORT: "auto"})
     assert result["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
     assert CONF_REASONING_EFFORT not in entry.subentries[subentry.subentry_id].data

@@ -85,6 +85,9 @@ _DEFAULT_TITLES = {
 _CHAT_SUBENTRIES = (SUBENTRY_CONVERSATION, SUBENTRY_TEXT_TASK)
 _PROMPT_SUBENTRIES = (SUBENTRY_CONVERSATION, SUBENTRY_TEXT_TASK, SUBENTRY_STT)
 
+# The form's name for "send no effort"; it is never stored.
+_EFFORT_AUTO = "auto"
+
 _ERROR_KEYS = {
     "auth": "invalid_api_key",
     "permission": "permission",
@@ -568,7 +571,8 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
         if reason := self._abort_reason(self._get_entry()):
             return self.async_abort(reason=reason)
         if user_input is not None:
-            self._data.update(user_input)
+            if user_input[CONF_REASONING_EFFORT] != _EFFORT_AUTO:
+                self._data.update(user_input)
             return self._save()
 
         efforts = self._record.efforts
@@ -579,12 +583,10 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
                 {
                     probatio.Optional(
                         CONF_REASONING_EFFORT,
-                        description={"suggested_value": effort}
-                        if effort in efforts
-                        else None,
+                        default=effort if effort in efforts else _EFFORT_AUTO,
                     ): SelectSelector(
                         SelectSelectorConfig(
-                            options=list(efforts),
+                            options=[_EFFORT_AUTO, *efforts],
                             translation_key=CONF_REASONING_EFFORT,
                             mode=SelectSelectorMode.DROPDOWN,
                         )

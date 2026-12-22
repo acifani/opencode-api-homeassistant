@@ -197,7 +197,7 @@
             "reasoning_effort": "Esforço de raciocínio"
           },
           "data_description": {
-            "reasoning_effort": "Quanto o modelo pensa antes de responder. Os níveis mais altos demoram mais e custam mais. Deixe vazio para utilizar a predefinição do fornecedor."
+            "reasoning_effort": "Quanto o modelo pensa antes de responder. Os níveis mais altos demoram mais e custam mais. \"Automático\" utiliza a predefinição do fornecedor."
           }
         }
       },
@@ -263,7 +263,7 @@
             "reasoning_effort": "Esforço de raciocínio"
           },
           "data_description": {
-            "reasoning_effort": "Quanto o modelo pensa antes de responder. Os níveis mais altos demoram mais e custam mais. Deixe vazio para utilizar a predefinição do fornecedor."
+            "reasoning_effort": "Quanto o modelo pensa antes de responder. Os níveis mais altos demoram mais e custam mais. \"Automático\" utiliza a predefinição do fornecedor."
           }
         }
       },
@@ -453,6 +453,7 @@
     },
     "reasoning_effort": {
       "options": {
+        "auto": "Automático",
         "none": "Nenhum",
         "minimal": "Mínimo",
         "low": "Baixo",

@@ -197,7 +197,7 @@
             "reasoning_effort": "Esforço de raciocínio"
           },
           "data_description": {
-            "reasoning_effort": "Quanto o modelo pensa antes de responder. Níveis mais altos demoram mais e custam mais. Deixe em branco para usar o padrão do provedor."
+            "reasoning_effort": "Quanto o modelo pensa antes de responder. Níveis mais altos demoram mais e custam mais. \"Automático\" usa o padrão do provedor."
           }
         }
       },
@@ -263,7 +263,7 @@
             "reasoning_effort": "Esforço de raciocínio"
           },
           "data_description": {
-            "reasoning_effort": "Quanto o modelo pensa antes de responder. Níveis mais altos demoram mais e custam mais. Deixe em branco para usar o padrão do provedor."
+            "reasoning_effort": "Quanto o modelo pensa antes de responder. Níveis mais altos demoram mais e custam mais. \"Automático\" usa o padrão do provedor."
           }
         }
       },
@@ -453,6 +453,7 @@
     },
     "reasoning_effort": {
       "options": {
+        "auto": "Automático",
         "none": "Nenhum",
         "minimal": "Mínimo",
         "low": "Baixo",

@@ -197,7 +197,7 @@
             "reasoning_effort": "Effort de raisonnement"
           },
           "data_description": {
-            "reasoning_effort": "Temps de réflexion du modèle avant de répondre. Les niveaux élevés prennent plus de temps et coûtent plus cher. Laissez vide pour utiliser la valeur par défaut du fournisseur."
+            "reasoning_effort": "Temps de réflexion du modèle avant de répondre. Les niveaux élevés prennent plus de temps et coûtent plus cher. « Automatique » utilise la valeur par défaut du fournisseur."
           }
         }
       },
@@ -263,7 +263,7 @@
             "reasoning_effort": "Effort de raisonnement"
           },
           "data_description": {
-            "reasoning_effort": "Temps de réflexion du modèle avant de répondre. Les niveaux élevés prennent plus de temps et coûtent plus cher. Laissez vide pour utiliser la valeur par défaut du fournisseur."
+            "reasoning_effort": "Temps de réflexion du modèle avant de répondre. Les niveaux élevés prennent plus de temps et coûtent plus cher. « Automatique » utilise la valeur par défaut du fournisseur."
           }
         }
       },
@@ -453,6 +453,7 @@
     },
     "reasoning_effort": {
       "options": {
+        "auto": "Automatique",
         "none": "Aucun",
         "minimal": "Minimal",
         "low": "Faible",

@@ -197,7 +197,7 @@
             "reasoning_effort": "Reasoning effort"
           },
           "data_description": {
-            "reasoning_effort": "How much the model thinks before it answers. Higher levels take longer and cost more. Leave empty to use the provider's default."
+            "reasoning_effort": "How much the model thinks before it answers. Higher levels take longer and cost more. Auto uses the provider's default."
           }
         }
       },
@@ -263,7 +263,7 @@
             "reasoning_effort": "Reasoning effort"
           },
           "data_description": {
-            "reasoning_effort": "How much the model thinks before it answers. Higher levels take longer and cost more. Leave empty to use the provider's default."
+            "reasoning_effort": "How much the model thinks before it answers. Higher levels take longer and cost more. Auto uses the provider's default."
           }
         }
       },
@@ -453,6 +453,7 @@
     },
     "reasoning_effort": {
       "options": {
+        "auto": "Auto",
         "none": "None",
         "minimal": "Minimal",
         "low": "Low",
