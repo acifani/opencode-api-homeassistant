@@ -31,11 +31,9 @@ _LOGGER = logging.getLogger(__name__)
 
 PARALLEL_UPDATES = 0
 
-# Neither OpenAI nor xAI publishes a language list for these models, and
-# gpt-transcribe takes a ``languages`` array where other OpenAI models take
-# ``language``, so requests leave the language out and the model detects it.
-# This list only tells Home Assistant which pipelines may pick the entity; it
-# is the one Home Assistant's own OpenAI integration offers.
+# The models support different languages, and OpenAI publishes no list for
+# gpt-transcribe, so this is the list Home Assistant's own OpenAI integration
+# offers. It decides which pipelines may pick the entity.
 # fmt: off
 _LANGUAGES = [
     "af-ZA", "ar-SA", "hy-AM", "az-AZ", "be-BY", "bs-BA", "bg-BG", "ca-ES",
@@ -146,6 +144,13 @@ class OpenCodeSTTEntity(stt.SpeechToTextEntity):
         prompt = self.subentry.data.get(CONF_PROMPT)
         if isinstance(prompt, str) and prompt.strip():
             form.add_field("prompt", prompt)
+        # OpenAI rejects a request with a code it does not support, and documents
+        # few three-letter codes, so only two-letter ones are sent.
+        language = metadata.language.split("-")[0]
+        if len(language) == 2:
+            # gpt-transcribe takes only this array form. OpenCode passes its first
+            # value on as ``language`` to models from other providers.
+            form.add_field("languages[]", language)
         form.add_field(
             "file",
             wav_buffer.getvalue(),
