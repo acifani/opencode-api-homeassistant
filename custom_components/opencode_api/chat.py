@@ -16,7 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolInput
 
 from .client import OpenCodeAuthError, OpenCodeError
-from .const import CONF_REASONING_EFFORT, DOMAIN
+from .const import CONF_REASONING_EFFORT, CONF_TEMPERATURE, DOMAIN
 from .media import (
     IMAGE_MIME_TYPES,
     AttachmentReader,
@@ -71,10 +71,27 @@ def provider_error(
     )
 
 
+def accepts_temperature(record: ModelRecord, effort: str | None) -> bool:
+    """Tell whether the model takes a temperature at this reasoning effort.
+
+    OpenAI can refuse a temperature while a GPT model reasons, and some GPT
+    models reason unless told not to, so those need an explicit "none".
+    """
+    return record.temperature and (not record.id.startswith("gpt-") or effort == "none")
+
+
 def model_settings(record: ModelRecord, options: Mapping[str, Any]) -> dict[str, Any]:
     """Return the request fields for the saved settings the model still declares."""
+    settings: dict[str, Any] = {}
     effort = options.get(CONF_REASONING_EFFORT)
-    return {"reasoning_effort": effort} if effort in record.efforts else {}
+    if effort not in record.efforts:
+        effort = None
+    if effort is not None:
+        settings["reasoning_effort"] = effort
+    temperature = options.get(CONF_TEMPERATURE)
+    if temperature is not None and accepts_temperature(record, effort):
+        settings["temperature"] = temperature
+    return settings
 
 
 class _InvalidChatCompletion(ValueError):

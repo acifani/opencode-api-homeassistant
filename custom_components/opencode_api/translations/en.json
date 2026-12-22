@@ -194,10 +194,12 @@
           "title": "Model settings",
           "description": "Settings that {model} supports.",
           "data": {
-            "reasoning_effort": "Reasoning effort"
+            "reasoning_effort": "Reasoning effort",
+            "temperature": "Temperature"
           },
           "data_description": {
-            "reasoning_effort": "How much the model thinks before it answers. Higher levels take longer and cost more. Auto uses the provider's default."
+            "reasoning_effort": "How much the model thinks before it answers. Higher levels take longer and cost more. Auto uses the provider's default.",
+            "temperature": "Higher values make answers more varied. Leave empty to use the provider's default."
           }
         }
       },
@@ -221,7 +223,8 @@
       "error": {
         "model_not_supported": "This model is not offered for conversation on this profile.",
         "model_capabilities_incomplete": "This profile's model list does not say whether the selected model supports tools. Choose another model or clear the Home Assistant tools.",
-        "tools_not_supported": "This model does not advertise tool use. Choose another model or clear the Home Assistant tools."
+        "tools_not_supported": "This model does not advertise tool use. Choose another model or clear the Home Assistant tools.",
+        "temperature_needs_no_reasoning": "GPT models accept a temperature only when reasoning effort is set to \"None\". Change the reasoning effort or clear the temperature."
       }
     },
     "text_task": {
@@ -260,10 +263,12 @@
           "title": "Model settings",
           "description": "Settings that {model} supports.",
           "data": {
-            "reasoning_effort": "Reasoning effort"
+            "reasoning_effort": "Reasoning effort",
+            "temperature": "Temperature"
           },
           "data_description": {
-            "reasoning_effort": "How much the model thinks before it answers. Higher levels take longer and cost more. Auto uses the provider's default."
+            "reasoning_effort": "How much the model thinks before it answers. Higher levels take longer and cost more. Auto uses the provider's default.",
+            "temperature": "Higher values make answers more varied. Leave empty to use the provider's default."
           }
         }
       },
@@ -285,7 +290,8 @@
         "profile_changed": "This profile's key changed while the form was open. Reopen the form to choose a model."
       },
       "error": {
-        "model_not_supported": "This model is not offered for text tasks on this profile."
+        "model_not_supported": "This model is not offered for text tasks on this profile.",
+        "temperature_needs_no_reasoning": "GPT models accept a temperature only when reasoning effort is set to \"None\". Change the reasoning effort or clear the temperature."
       }
     },
     "decision": {

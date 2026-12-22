@@ -630,6 +630,17 @@ def test_unusable_effort_metadata_offers_no_levels(reasoning: Any) -> None:
     assert record.efforts == ()
 
 
+@pytest.mark.parametrize(
+    ("declared", "expected"), [(True, True), (False, False), (None, False)]
+)
+def test_temperature_needs_explicit_support(declared: Any, expected: bool) -> None:
+    row = model("chat")
+    row["capabilities"]["temperature"] = declared
+
+    [record] = catalog(row).models_for("conversation")
+    assert record.temperature is expected
+
+
 def test_stt_offers_payg_transcription_models_including_audio_only_ones() -> None:
     rows = [row for row in _ROWS["payg"] if row["type"] == "transcription"]
 

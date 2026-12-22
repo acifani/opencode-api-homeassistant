@@ -7,6 +7,7 @@ CONF_PLAN: Final = "plan"
 CONF_GO_CHAT_ACK: Final = "go_chat_ack"
 CONF_PROMPT: Final = "prompt"
 CONF_REASONING_EFFORT: Final = "reasoning_effort"
+CONF_TEMPERATURE: Final = "temperature"
 
 PLAN_GO: Final = "go"
 PLAN_PAYG: Final = "payg"

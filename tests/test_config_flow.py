@@ -43,6 +43,7 @@ from custom_components.opencode_api.const import (
     CONF_PLAN,
     CONF_PROMPT,
     CONF_REASONING_EFFORT,
+    CONF_TEMPERATURE,
     DOMAIN,
     MODELS_PAGE_URLS,
     PLAN_GO,
@@ -1396,3 +1397,45 @@ async def test_model_step_aborts_when_the_profile_key_changes(
     result = await submit_subentry_form(flow, {CONF_REASONING_EFFORT: "low"})
     assert result["reason"] == "profile_changed"
     assert _subentries(entry, SUBENTRY_TEXT_TASK) == []
+
+
+async def test_model_step_offers_temperature_on_its_own(
+    hass: HomeAssistant, model_list: _ModelList, submit_subentry_form: Any
+) -> None:
+    row = _chat("warm")
+    row["capabilities"]["temperature"] = True
+    model_list.set(_payload(row))
+    entry = _entry()
+    await _setup(hass, entry)
+
+    flow = await _open_add(hass, entry, SUBENTRY_TEXT_TASK)
+    flow = await submit_subentry_form(flow, {CONF_MODEL: "warm"})
+    assert list(flow["data_schema"].schema) == [CONF_TEMPERATURE]
+    result = await submit_subentry_form(flow, {CONF_TEMPERATURE: 0})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+    [subentry] = _subentries(entry, SUBENTRY_TEXT_TASK)
+    assert subentry.data[CONF_TEMPERATURE] == 0
+
+
+async def test_gpt_temperature_needs_reasoning_turned_off(
+    hass: HomeAssistant, model_list: _ModelList, submit_subentry_form: Any
+) -> None:
+    row = _reasoning_chat("gpt-test", "none", "low")
+    row["capabilities"]["temperature"] = True
+    model_list.set(_payload(row))
+    entry = _entry()
+    await _setup(hass, entry)
+    flow = await _open_add(hass, entry, SUBENTRY_CONVERSATION)
+    flow = await submit_subentry_form(flow, {CONF_MODEL: "gpt-test"})
+
+    for effort in ({}, {CONF_REASONING_EFFORT: "low"}):
+        flow = await hass.config_entries.subentries.async_configure(
+            flow["flow_id"], {CONF_TEMPERATURE: 0.5, **effort}
+        )
+        assert flow["errors"] == {CONF_TEMPERATURE: "temperature_needs_no_reasoning"}
+
+    result = await hass.config_entries.subentries.async_configure(
+        flow["flow_id"], {CONF_TEMPERATURE: 0.5, CONF_REASONING_EFFORT: "none"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY

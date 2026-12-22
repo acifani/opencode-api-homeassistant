@@ -194,10 +194,12 @@
           "title": "Ajustes del modelo",
           "description": "Ajustes compatibles con {model}.",
           "data": {
-            "reasoning_effort": "Esfuerzo de razonamiento"
+            "reasoning_effort": "Esfuerzo de razonamiento",
+            "temperature": "Temperatura"
           },
           "data_description": {
-            "reasoning_effort": "Cuánto piensa el modelo antes de responder. Los niveles más altos tardan más y cuestan más. «Automático» usa el valor predeterminado del proveedor."
+            "reasoning_effort": "Cuánto piensa el modelo antes de responder. Los niveles más altos tardan más y cuestan más. «Automático» usa el valor predeterminado del proveedor.",
+            "temperature": "Los valores más altos dan respuestas más variadas. Déjalo vacío para usar el valor predeterminado del proveedor."
           }
         }
       },
@@ -221,7 +223,8 @@
       "error": {
         "model_not_supported": "Este modelo no se ofrece para conversación en este perfil.",
         "model_capabilities_incomplete": "La lista de modelos de este perfil no indica si el modelo seleccionado admite herramientas. Elige otro modelo o quita las herramientas de Home Assistant.",
-        "tools_not_supported": "Este modelo no anuncia el uso de herramientas. Elige otro modelo o quita las herramientas de Home Assistant."
+        "tools_not_supported": "Este modelo no anuncia el uso de herramientas. Elige otro modelo o quita las herramientas de Home Assistant.",
+        "temperature_needs_no_reasoning": "Los modelos GPT solo aceptan una temperatura cuando el esfuerzo de razonamiento es «Ninguno». Cambia el esfuerzo de razonamiento o borra la temperatura."
       }
     },
     "text_task": {
@@ -260,10 +263,12 @@
           "title": "Ajustes del modelo",
           "description": "Ajustes compatibles con {model}.",
           "data": {
-            "reasoning_effort": "Esfuerzo de razonamiento"
+            "reasoning_effort": "Esfuerzo de razonamiento",
+            "temperature": "Temperatura"
           },
           "data_description": {
-            "reasoning_effort": "Cuánto piensa el modelo antes de responder. Los niveles más altos tardan más y cuestan más. «Automático» usa el valor predeterminado del proveedor."
+            "reasoning_effort": "Cuánto piensa el modelo antes de responder. Los niveles más altos tardan más y cuestan más. «Automático» usa el valor predeterminado del proveedor.",
+            "temperature": "Los valores más altos dan respuestas más variadas. Déjalo vacío para usar el valor predeterminado del proveedor."
           }
         }
       },
@@ -285,7 +290,8 @@
         "profile_changed": "La clave de este perfil cambió mientras el formulario estaba abierto. Vuelve a abrir el formulario para elegir un modelo."
       },
       "error": {
-        "model_not_supported": "Este modelo no se ofrece para tareas de texto en este perfil."
+        "model_not_supported": "Este modelo no se ofrece para tareas de texto en este perfil.",
+        "temperature_needs_no_reasoning": "Los modelos GPT solo aceptan una temperatura cuando el esfuerzo de razonamiento es «Ninguno». Cambia el esfuerzo de razonamiento o borra la temperatura."
       }
     },
     "decision": {
