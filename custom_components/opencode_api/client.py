@@ -50,6 +50,9 @@ _API_ORIGIN = "https://opencode.ai"
 # setup, so a hung endpoint must fail fast; inference can take much longer.
 _MODELS_TIMEOUT = aiohttp.ClientTimeout(total=10)
 _REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=120)
+# A reasoning model can stream for minutes, so silence ends a stream, not its
+# length. The total still bounds what one request can cost.
+_STREAM_TIMEOUT = aiohttp.ClientTimeout(total=600, sock_connect=120, sock_read=120)
 # https://opencode.ai/docs/console/go#usage
 _GO_USAGE_PATH = "v1/usage"
 _GO_USAGE_WINDOWS = ("rolling", "weekly", "monthly")
@@ -463,7 +466,7 @@ class OpenCodeClient:
                 url,
                 headers=headers,
                 json=payload,
-                timeout=_REQUEST_TIMEOUT,
+                timeout=_STREAM_TIMEOUT,
                 allow_redirects=False,
             ) as response:
                 if not 200 <= response.status < 300:
