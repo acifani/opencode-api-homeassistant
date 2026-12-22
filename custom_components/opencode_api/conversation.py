@@ -15,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import OpenCodeConfigEntry
 from .catalog import ModelRecord
-from .chat import async_chat, async_run_chat_log
+from .chat import async_chat, async_run_chat_log, model_settings
 from .const import DOMAIN, SUBENTRY_CONVERSATION
 from .media import mime_types_of
 
@@ -108,6 +108,7 @@ class OpenCodeConversationEntity(conversation.ConversationEntity):
                 self.entry.runtime_data.client,
                 chat_log,
                 model=record.id,
+                extra_body=model_settings(record, self.subentry.data),
                 attachment_mime_types=record.attachment_mime_types,
             ),
         )

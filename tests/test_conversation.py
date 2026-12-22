@@ -40,7 +40,13 @@ from custom_components.opencode_api.const import (
     SUBENTRY_CONVERSATION,
 )
 
-from .conftest import CHAT_MODEL_ID, DECISION_MODEL_ID, post_calls
+from .conftest import (
+    CHAT_MODEL_ID,
+    DECISION_MODEL_ID,
+    PAYG_MODELS_URL,
+    model_record,
+    post_calls,
+)
 from .test_streaming import chunk, sse, text_chunk, tool_fragment
 
 API_KEY = "oc_sk_test_key_not_real"
@@ -71,13 +77,14 @@ def _make_entry(
     plan: str = PLAN_GO,
     model: str = CHAT_MODEL_ID,
     llm_hass_api: str | None = None,
+    settings: dict[str, Any] | None = None,
 ) -> MockConfigEntry:
     """Build a profile with one conversation subentry."""
     data: dict[str, Any] = {CONF_PLAN: plan, CONF_API_KEY: API_KEY}
     if plan == PLAN_GO:
         data[CONF_GO_CHAT_ACK] = True
 
-    subentry_data: dict[str, Any] = {CONF_MODEL: model}
+    subentry_data: dict[str, Any] = {CONF_MODEL: model, **(settings or {})}
     if llm_hass_api is not None:
         subentry_data[CONF_LLM_HASS_API] = llm_hass_api
 
@@ -268,6 +275,39 @@ async def test_plain_answer_reaches_the_user(
     assert result["response"]["response_type"] == "action_done"
     [call] = post_calls(aioclient_mock)
     assert _session_header(call) == ("kitchen" if plan == PLAN_GO else None)
+
+
+@pytest.mark.parametrize(
+    ("settings", "sent"),
+    [
+        ({}, {}),
+        ({"reasoning_effort": "low"}, {"reasoning_effort": "low"}),
+        # The model stopped declaring the saved level.
+        ({"reasoning_effort": "max"}, {}),
+    ],
+)
+async def test_request_carries_only_settings_the_model_declares(
+    hass: HomeAssistant,
+    aioclient_mock: Any,
+    enable_custom_integrations: None,
+    settings: dict[str, Any],
+    sent: dict[str, Any],
+) -> None:
+    row = model_record(CHAT_MODEL_ID, "chat", ("chat-completions",))
+    row["capabilities"]["reasoning"] = {"supported": True, "effort": ["low", "high"]}
+    aioclient_mock.get(PAYG_MODELS_URL, json={"object": "list", "data": [row]})
+    entity_id = await _setup(
+        hass,
+        _make_entry(plan=PLAN_PAYG, settings=settings),
+        enable_custom_integrations=enable_custom_integrations,
+    )
+    _queue_chat(aioclient_mock, PLAN_PAYG, [_text_chunk("Hi.")])
+
+    await _process(hass, entity_id, "Hello")
+
+    [call] = post_calls(aioclient_mock)
+    body = {key: value for key, value in call[2].items() if key != "messages"}
+    assert body == {"model": CHAT_MODEL_ID, "stream": True, **sent}
 
 
 async def test_generated_conversation_id_is_the_go_session_header(

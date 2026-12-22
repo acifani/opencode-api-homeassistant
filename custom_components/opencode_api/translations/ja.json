@@ -189,6 +189,16 @@
             "llm_hass_api": "デバイス制御: 音声アシスタントに公開しているエンティティの照会と操作を行います。Home Assistant: オートメーションや統合など、Home Assistant 自体を管理します。公開されていないエンティティにもアクセスするため、管理者専用です。何も選択しない場合、エージェントはツールを使用できません。",
             "prompt": "空欄の場合は Home Assistant のデフォルトを使用します。テンプレートを使用できます。"
           }
+        },
+        "model": {
+          "title": "モデルの設定",
+          "description": "{model} が対応している設定です。",
+          "data": {
+            "reasoning_effort": "推論レベル"
+          },
+          "data_description": {
+            "reasoning_effort": "回答する前にモデルがどれだけ考えるかを指定します。レベルが高いほど時間と費用がかかります。空欄の場合はプロバイダーのデフォルトを使用します。"
+          }
         }
       },
       "abort": {
@@ -244,6 +254,16 @@
           "data_description": {
             "model": "テキストタスクをサポートするモデルのみが表示されます。[OpenCode のモデルを見る]({models_url})。",
             "prompt": "各リクエストにプレーンテキストとして追加されます。テンプレートは展開されません。"
+          }
+        },
+        "model": {
+          "title": "モデルの設定",
+          "description": "{model} が対応している設定です。",
+          "data": {
+            "reasoning_effort": "推論レベル"
+          },
+          "data_description": {
+            "reasoning_effort": "回答する前にモデルがどれだけ考えるかを指定します。レベルが高いほど時間と費用がかかります。空欄の場合はプロバイダーのデフォルトを使用します。"
           }
         }
       },
@@ -429,6 +449,17 @@
       "options": {
         "payg": "従量課金",
         "go": "OpenCode Go (コーディングプラン)"
+      }
+    },
+    "reasoning_effort": {
+      "options": {
+        "none": "なし",
+        "minimal": "最小",
+        "low": "低",
+        "medium": "中",
+        "high": "高",
+        "xhigh": "非常に高い",
+        "max": "最大"
       }
     }
   },

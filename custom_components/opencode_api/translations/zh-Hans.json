@@ -189,6 +189,16 @@
             "llm_hass_api": "Device control：查询和控制向语音助手公开的实体。Home Assistant：管理 Home Assistant 本身，例如自动化和集成。它可以访问未公开的实体，仅供管理员使用。如果不选择任何项，代理将没有工具。",
             "prompt": "留空则使用 Home Assistant 的默认设置。可以使用模板。"
           }
+        },
+        "model": {
+          "title": "模型设置",
+          "description": "{model} 支持的设置。",
+          "data": {
+            "reasoning_effort": "推理强度"
+          },
+          "data_description": {
+            "reasoning_effort": "模型在回答前思考的程度。级别越高，耗时越长，费用越高。留空则使用提供商的默认设置。"
+          }
         }
       },
       "abort": {
@@ -244,6 +254,16 @@
           "data_description": {
             "model": "列表仅显示声明支持文本任务的模型。[浏览 OpenCode 模型]({models_url})。",
             "prompt": "以纯文本形式添加到每个请求中。不会渲染模板。"
+          }
+        },
+        "model": {
+          "title": "模型设置",
+          "description": "{model} 支持的设置。",
+          "data": {
+            "reasoning_effort": "推理强度"
+          },
+          "data_description": {
+            "reasoning_effort": "模型在回答前思考的程度。级别越高，耗时越长，费用越高。留空则使用提供商的默认设置。"
           }
         }
       },
@@ -429,6 +449,17 @@
       "options": {
         "payg": "按量付费",
         "go": "OpenCode Go（编程套餐）"
+      }
+    },
+    "reasoning_effort": {
+      "options": {
+        "none": "无",
+        "minimal": "最低",
+        "low": "低",
+        "medium": "中",
+        "high": "高",
+        "xhigh": "很高",
+        "max": "最高"
       }
     }
   },

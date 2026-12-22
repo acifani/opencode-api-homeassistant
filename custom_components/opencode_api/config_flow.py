@@ -51,6 +51,7 @@ from .const import (
     CONF_GO_CHAT_ACK,
     CONF_PLAN,
     CONF_PROMPT,
+    CONF_REASONING_EFFORT,
     DOMAIN,
     MODELS_PAGE_URLS,
     PLAN_GO,
@@ -81,6 +82,7 @@ _DEFAULT_TITLES = {
     SUBENTRY_STT: "OpenCode speech-to-text",
 }
 
+_CHAT_SUBENTRIES = (SUBENTRY_CONVERSATION, SUBENTRY_TEXT_TASK)
 _PROMPT_SUBENTRIES = (SUBENTRY_CONVERSATION, SUBENTRY_TEXT_TASK, SUBENTRY_STT)
 
 _ERROR_KEYS = {
@@ -352,6 +354,9 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
 
     _catalog: Catalog | None = None
     _catalog_scope: tuple[str, str] | None = None
+    _record: ModelRecord
+    _title: str
+    _data: dict[str, Any]
 
     @property
     def _is_new(self) -> bool:
@@ -429,6 +434,30 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
 
         return probatio.Schema(schema)
 
+    def _abort_reason(self, entry: ConfigEntry) -> str | None:
+        """Return why the profile can no longer back this flow, if it cannot."""
+        if entry.state is not ConfigEntryState.LOADED:
+            return "entry_not_loaded"
+        runtime = getattr(entry, "runtime_data", None)
+        if runtime is None or self._subentry_type not in runtime.subentry_types:
+            return "unsupported"
+        if (
+            self._catalog is not None
+            and self._credential_scope(entry.data) != self._catalog_scope
+        ):
+            return "profile_changed"
+        return None
+
+    def _existing(self) -> Mapping[str, Any]:
+        return {} if self._is_new else self._get_reconfigure_subentry().data
+
+    def _save(self) -> SubentryFlowResult:
+        if self._is_new:
+            return self.async_create_entry(title=self._title, data=self._data)
+        return self.async_update_and_abort(
+            self._get_entry(), self._get_reconfigure_subentry(), data=self._data
+        )
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
@@ -451,14 +480,10 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """Show and save the capability form from one catalog snapshot."""
         entry = self._get_entry()
-        if entry.state is not ConfigEntryState.LOADED:
-            return self.async_abort(reason="entry_not_loaded")
-        runtime = getattr(entry, "runtime_data", None)
-        if runtime is None or self._subentry_type not in runtime.subentry_types:
-            return self.async_abort(reason="unsupported")
+        if reason := self._abort_reason(entry):
+            return self.async_abort(reason=reason)
 
         entry_data = entry.data
-        scope = self._credential_scope(entry_data)
         if self._catalog is None:
             plan = cast(Plan, entry_data[CONF_PLAN])
             client = OpenCodeClient(
@@ -477,9 +502,7 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
                 return self.async_abort(reason=_error_key(err))
             except ValueError:
                 return self.async_abort(reason="invalid_catalog")
-            self._catalog_scope = scope
-        elif scope != self._catalog_scope:
-            return self.async_abort(reason="profile_changed")
+            self._catalog_scope = self._credential_scope(entry_data)
 
         catalog = self._catalog
         records = catalog.models_for(self._subentry_type)
@@ -489,9 +512,6 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
                 return self.async_abort(reason="incomplete_catalog")
             return self.async_abort(reason="no_models")
 
-        existing: Mapping[str, Any] = (
-            {} if self._is_new else self._get_reconfigure_subentry().data
-        )
         errors: dict[str, str] = {}
         if user_input is not None:
             model = str(user_input.get(CONF_MODEL, ""))
@@ -500,10 +520,8 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
                 if self._subentry_type == SUBENTRY_CONVERSATION
                 else []
             )
-            if (
-                catalog.model_status(model, self._subentry_type)
-                is not ModelStatus.ELIGIBLE
-            ):
+            record = catalog.model_for(model, self._subentry_type)
+            if record is None:
                 errors[CONF_MODEL] = "model_not_supported"
             elif api_ids:
                 tools_status = catalog.model_status(
@@ -513,7 +531,7 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
                     errors[CONF_MODEL] = "model_capabilities_incomplete"
                 elif tools_status is not ModelStatus.ELIGIBLE:
                     errors[CONF_MODEL] = "tools_not_supported"
-            if not errors:
+            if record is not None and not errors:
                 data: dict[str, Any] = {CONF_MODEL: model}
                 if api_ids:
                     data[CONF_LLM_HASS_API] = api_ids
@@ -524,21 +542,54 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
                     and prompt.strip()
                 ):
                     data[CONF_PROMPT] = prompt
-                if self._is_new:
-                    title = str(user_input.get(CONF_NAME, "")).strip()
-                    return self.async_create_entry(
-                        title=title or _DEFAULT_TITLES[self._subentry_type],
-                        data=data,
-                    )
-                return self.async_update_and_abort(
-                    entry, self._get_reconfigure_subentry(), data=data
+                self._record = record
+                self._title = (
+                    str(user_input.get(CONF_NAME, "")).strip()
+                    or _DEFAULT_TITLES[self._subentry_type]
                 )
+                self._data = data
+                if self._subentry_type in _CHAT_SUBENTRIES and record.efforts:
+                    return await self.async_step_model()
+                return self._save()
 
         return self.async_show_form(
             step_id="init_partial" if incomplete else "init",
-            data_schema=self._schema(existing, records),
+            data_schema=self._schema(self._existing(), records),
             errors=errors or None,
             description_placeholders={
                 "models_url": MODELS_PAGE_URLS[entry_data[CONF_PLAN]]
             },
+        )
+
+    async def async_step_model(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Offer the settings the chosen model declares, then save."""
+        if reason := self._abort_reason(self._get_entry()):
+            return self.async_abort(reason=reason)
+        if user_input is not None:
+            self._data.update(user_input)
+            return self._save()
+
+        efforts = self._record.efforts
+        effort = self._existing().get(CONF_REASONING_EFFORT)
+        return self.async_show_form(
+            step_id="model",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Optional(
+                        CONF_REASONING_EFFORT,
+                        description={"suggested_value": effort}
+                        if effort in efforts
+                        else None,
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(efforts),
+                            translation_key=CONF_REASONING_EFFORT,
+                            mode=SelectSelectorMode.DROPDOWN,
+                        )
+                    )
+                }
+            ),
+            description_placeholders={"model": self._record.name},
         )
