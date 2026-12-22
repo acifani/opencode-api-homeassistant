@@ -189,6 +189,16 @@
             "llm_hass_api": "Device control : interroge et contrôle les entités exposées aux assistants vocaux. Home Assistant : gère Home Assistant lui-même, par exemple les automatisations et les intégrations. Il accède aux entités non exposées et est réservé aux administrateurs. Si rien n'est sélectionné, l'agent ne dispose d'aucun outil.",
             "prompt": "Laissez vide pour utiliser la valeur par défaut de Home Assistant. Vous pouvez utiliser des modèles."
           }
+        },
+        "model": {
+          "title": "Paramètres du modèle",
+          "description": "Paramètres pris en charge par {model}.",
+          "data": {
+            "reasoning_effort": "Effort de raisonnement"
+          },
+          "data_description": {
+            "reasoning_effort": "Temps de réflexion du modèle avant de répondre. Les niveaux élevés prennent plus de temps et coûtent plus cher. « Automatique » utilise la valeur par défaut du fournisseur."
+          }
         }
       },
       "abort": {
@@ -244,6 +254,16 @@
           "data_description": {
             "model": "La liste n'affiche que les modèles qui annoncent la prise en charge des tâches de texte. [Parcourir les modèles OpenCode]({models_url}).",
             "prompt": "Ajoutées à chaque requête en texte brut. Les modèles ne sont pas interprétés."
+          }
+        },
+        "model": {
+          "title": "Paramètres du modèle",
+          "description": "Paramètres pris en charge par {model}.",
+          "data": {
+            "reasoning_effort": "Effort de raisonnement"
+          },
+          "data_description": {
+            "reasoning_effort": "Temps de réflexion du modèle avant de répondre. Les niveaux élevés prennent plus de temps et coûtent plus cher. « Automatique » utilise la valeur par défaut du fournisseur."
           }
         }
       },
@@ -429,6 +449,18 @@
       "options": {
         "payg": "Paiement à l'usage",
         "go": "OpenCode Go (forfait de codage)"
+      }
+    },
+    "reasoning_effort": {
+      "options": {
+        "auto": "Automatique",
+        "none": "Aucun",
+        "minimal": "Minimal",
+        "low": "Faible",
+        "medium": "Moyen",
+        "high": "Élevé",
+        "xhigh": "Très élevé",
+        "max": "Maximal"
       }
     }
   },

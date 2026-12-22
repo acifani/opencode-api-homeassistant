@@ -189,6 +189,16 @@
             "llm_hass_api": "Control de dispositivos: consulta y controla las entidades expuestas a los asistentes de voz. Home Assistant: gestiona el propio Home Assistant, como las automatizaciones y las integraciones. Accede a entidades no expuestas y es solo para administradores. Si no seleccionas nada, el agente no tiene herramientas.",
             "prompt": "Déjalo vacío para usar el valor predeterminado de Home Assistant. Puedes usar plantillas."
           }
+        },
+        "model": {
+          "title": "Ajustes del modelo",
+          "description": "Ajustes compatibles con {model}.",
+          "data": {
+            "reasoning_effort": "Esfuerzo de razonamiento"
+          },
+          "data_description": {
+            "reasoning_effort": "Cuánto piensa el modelo antes de responder. Los niveles más altos tardan más y cuestan más. «Automático» usa el valor predeterminado del proveedor."
+          }
         }
       },
       "abort": {
@@ -244,6 +254,16 @@
           "data_description": {
             "model": "La lista solo muestra los modelos que anuncian que admiten tareas de texto. [Explorar modelos de OpenCode]({models_url}).",
             "prompt": "Se añade a cada solicitud como texto sin formato. Las plantillas no se procesan."
+          }
+        },
+        "model": {
+          "title": "Ajustes del modelo",
+          "description": "Ajustes compatibles con {model}.",
+          "data": {
+            "reasoning_effort": "Esfuerzo de razonamiento"
+          },
+          "data_description": {
+            "reasoning_effort": "Cuánto piensa el modelo antes de responder. Los niveles más altos tardan más y cuestan más. «Automático» usa el valor predeterminado del proveedor."
           }
         }
       },
@@ -429,6 +449,18 @@
       "options": {
         "payg": "Pago por uso",
         "go": "OpenCode Go (plan de programación)"
+      }
+    },
+    "reasoning_effort": {
+      "options": {
+        "auto": "Automático",
+        "none": "Ninguno",
+        "minimal": "Mínimo",
+        "low": "Bajo",
+        "medium": "Medio",
+        "high": "Alto",
+        "xhigh": "Muy alto",
+        "max": "Máximo"
       }
     }
   },

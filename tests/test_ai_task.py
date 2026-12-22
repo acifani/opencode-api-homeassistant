@@ -620,6 +620,30 @@ async def test_structured_task_uses_json_mode_without_structured_capability(
     assert posts[0][2]["response_format"] == {"type": "json_object"}
 
 
+async def test_structured_task_sends_the_saved_model_settings(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    models: dict[str, Any],
+    setup_profile: Callable[..., Any],
+) -> None:
+    models["data"][0]["capabilities"]["reasoning"] = {"effort": ["low", "high"]}
+    subentry = _subentry(SUBENTRY_TEXT_TASK, "Thinker", "chat-model")
+    subentry["data"]["reasoning_effort"] = "high"
+    entry = await setup_profile(subentries=[subentry])
+    _mock_chat(aioclient_mock, '{"name": "Ada"}')
+
+    await _generate(
+        hass,
+        _entity_id(hass, entry, SUBENTRY_TEXT_TASK),
+        "Name the resident",
+        structure={"name": {"selector": {"text": {}}, "required": True}},
+    )
+
+    [post] = _posts(aioclient_mock, CHAT_URL)
+    assert post[2]["reasoning_effort"] == "high"
+    assert post[2]["response_format"] == {"type": "json_object"}
+
+
 @pytest.mark.parametrize(
     "provider_json",
     [

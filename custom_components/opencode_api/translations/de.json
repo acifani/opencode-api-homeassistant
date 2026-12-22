@@ -189,6 +189,16 @@
             "llm_hass_api": "Gerätesteuerung: fragt die Entitäten ab, die für Sprachassistenten verfügbar gemacht sind, und steuert sie. Home Assistant: verwaltet Home Assistant selbst, etwa Automatisierungen und Integrationen. Es greift auch auf nicht verfügbar gemachte Entitäten zu und ist nur für Administratoren gedacht. Ist nichts ausgewählt, hat der Agent keine Tools.",
             "prompt": "Leer lassen, um die Standardvorgabe von Home Assistant zu verwenden. Du kannst Templates verwenden."
           }
+        },
+        "model": {
+          "title": "Modelleinstellungen",
+          "description": "Einstellungen, die {model} unterstützt.",
+          "data": {
+            "reasoning_effort": "Denkaufwand"
+          },
+          "data_description": {
+            "reasoning_effort": "Wie viel das Modell nachdenkt, bevor es antwortet. Höhere Stufen dauern länger und kosten mehr. „Automatisch“ verwendet die Standardvorgabe des Anbieters."
+          }
         }
       },
       "abort": {
@@ -244,6 +254,16 @@
           "data_description": {
             "model": "Die Liste zeigt nur Modelle, die Unterstützung für Text-Tasks angeben. [OpenCode-Modelle durchsuchen]({models_url}).",
             "prompt": "Wird jeder Anfrage als reiner Text hinzugefügt. Templates werden nicht gerendert."
+          }
+        },
+        "model": {
+          "title": "Modelleinstellungen",
+          "description": "Einstellungen, die {model} unterstützt.",
+          "data": {
+            "reasoning_effort": "Denkaufwand"
+          },
+          "data_description": {
+            "reasoning_effort": "Wie viel das Modell nachdenkt, bevor es antwortet. Höhere Stufen dauern länger und kosten mehr. „Automatisch“ verwendet die Standardvorgabe des Anbieters."
           }
         }
       },
@@ -429,6 +449,18 @@
       "options": {
         "payg": "Nutzungsbasierte Abrechnung",
         "go": "OpenCode Go (Coding-Tarif)"
+      }
+    },
+    "reasoning_effort": {
+      "options": {
+        "auto": "Automatisch",
+        "none": "Keiner",
+        "minimal": "Minimal",
+        "low": "Niedrig",
+        "medium": "Mittel",
+        "high": "Hoch",
+        "xhigh": "Sehr hoch",
+        "max": "Maximal"
       }
     }
   },

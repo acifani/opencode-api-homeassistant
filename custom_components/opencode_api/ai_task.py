@@ -32,7 +32,7 @@ from homeassistant.helpers.json import json_dumps
 
 from . import OpenCodeConfigEntry
 from .catalog import Catalog, InvalidCatalogPayload, ModelRecord, ModelStatus
-from .chat import async_chat, async_run_chat_log, provider_error
+from .chat import async_chat, async_run_chat_log, model_settings, provider_error
 from .client import OpenCodeError
 from .const import (
     CONF_PROMPT,
@@ -284,9 +284,9 @@ class OpenCodeTextTaskEntity(OpenCodeAITaskEntity):
             tools=tools_requested,
         )
         self._prepare_prompt(chat_log, structure)
-        extra_body: dict[str, Any] | None = None
+        extra_body = model_settings(record, self.subentry.data)
         if structure is not None:
-            extra_body = {"response_format": {"type": "json_object"}}
+            extra_body["response_format"] = {"type": "json_object"}
         tools: Iterable[Any] = chat_log.llm_api.tools if tools_requested else ()
 
         await async_run_chat_log(

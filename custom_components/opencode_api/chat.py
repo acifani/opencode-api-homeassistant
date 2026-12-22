@@ -16,7 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolInput
 
 from .client import OpenCodeAuthError, OpenCodeError
-from .const import DOMAIN
+from .const import CONF_REASONING_EFFORT, DOMAIN
 from .media import (
     IMAGE_MIME_TYPES,
     AttachmentReader,
@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
     from . import OpenCodeConfigEntry
+    from .catalog import ModelRecord
 
 CHAT_COMPLETIONS_PATH = "chat/completions"
 
@@ -68,6 +69,12 @@ def provider_error(
         translation_domain=DOMAIN,
         translation_key=_PROVIDER_ERROR_KEYS.get(err.kind, "invalid_response"),
     )
+
+
+def model_settings(record: ModelRecord, options: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the request fields for the saved settings the model still declares."""
+    effort = options.get(CONF_REASONING_EFFORT)
+    return {"reasoning_effort": effort} if effort in record.efforts else {}
 
 
 class _InvalidChatCompletion(ValueError):

@@ -42,6 +42,7 @@ from custom_components.opencode_api.const import (
     CONF_GO_CHAT_ACK,
     CONF_PLAN,
     CONF_PROMPT,
+    CONF_REASONING_EFFORT,
     DOMAIN,
     MODELS_PAGE_URLS,
     PLAN_GO,
@@ -1312,3 +1313,86 @@ async def test_reconfigure_keeps_saved_model_when_a_new_one_appears(
     assert result["type"] is FlowResultType.ABORT
     assert dict(subentry.data)[CONF_MODEL] == CHAT_MODEL_ID
     assert post_calls(aioclient_mock) == []
+
+
+def _reasoning_chat(model_id: str, *efforts: str) -> dict[str, Any]:
+    row = _chat(model_id)
+    row["capabilities"]["reasoning"] = {"supported": True, "effort": list(efforts)}
+    return row
+
+
+def _effort_field(flow: Any) -> tuple[list[str], str]:
+    """Return the offered effort levels and the preselected one."""
+    [(marker, selector)] = flow["data_schema"].schema.items()
+    assert marker == CONF_REASONING_EFFORT
+    return selector.config["options"], marker.default()
+
+
+@pytest.mark.parametrize("kind", [SUBENTRY_CONVERSATION, SUBENTRY_TEXT_TASK])
+async def test_model_step_saves_changes_and_clears_the_effort(
+    hass: HomeAssistant,
+    model_list: _ModelList,
+    submit_subentry_form: Any,
+    kind: str,
+) -> None:
+    model_list.set(
+        _payload(
+            _reasoning_chat("thinker", "low", "max"),
+            _reasoning_chat("other", "none", "high"),
+            _chat("plain"),
+        )
+    )
+    entry = _entry()
+    await _setup(hass, entry)
+
+    flow = await _open_add(hass, entry, kind)
+    flow = await submit_subentry_form(flow, {"name": "Mine", CONF_MODEL: "thinker"})
+    assert flow["step_id"] == "model"
+    assert _effort_field(flow) == (["auto", "low", "max"], "auto")
+    result = await submit_subentry_form(flow, {CONF_REASONING_EFFORT: "max"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    [subentry] = _subentries(entry, kind)
+    assert subentry.title == "Mine"
+    assert subentry.data[CONF_MODEL] == "thinker"
+    assert subentry.data[CONF_REASONING_EFFORT] == "max"
+
+    async def reconfigure(model: str) -> Any:
+        flow = await _open_reconfigure(hass, entry, kind, subentry.subentry_id)
+        return await submit_subentry_form(flow, {CONF_MODEL: model})
+
+    # A level the new model does not declare is not carried over.
+    assert _effort_field(await reconfigure("other")) == (
+        ["auto", "none", "high"],
+        "auto",
+    )
+
+    flow = await reconfigure("thinker")
+    assert _effort_field(flow) == (["auto", "low", "max"], "max")
+    result = await submit_subentry_form(flow, {CONF_REASONING_EFFORT: "auto"})
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert CONF_REASONING_EFFORT not in entry.subentries[subentry.subentry_id].data
+
+    # A model without settings saves straight from the first step.
+    result = await reconfigure("plain")
+    assert result["reason"] == "reconfigure_successful"
+
+
+async def test_model_step_aborts_when_the_profile_key_changes(
+    hass: HomeAssistant, model_list: _ModelList, submit_subentry_form: Any
+) -> None:
+    model_list.set(_payload(_reasoning_chat("thinker", "low")))
+    entry = _entry()
+    await _setup(hass, entry)
+    flow = await _open_add(hass, entry, SUBENTRY_TEXT_TASK)
+    flow = await submit_subentry_form(flow, {CONF_MODEL: "thinker"})
+
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_API_KEY: OTHER_API_KEY}
+    )
+    await hass.async_block_till_done()
+
+    result = await submit_subentry_form(flow, {CONF_REASONING_EFFORT: "low"})
+    assert result["reason"] == "profile_changed"
+    assert _subentries(entry, SUBENTRY_TEXT_TASK) == []

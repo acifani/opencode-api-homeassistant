@@ -159,7 +159,8 @@ async def test_text_stream_yields_each_chunk_and_sends_hardened_request() -> Non
     assert call["method"] == "POST"
     assert call["url"] == CHAT_URL
     assert call["allow_redirects"] is False
-    assert call["timeout"].total == 120
+    timeout = call["timeout"]
+    assert (timeout.total, timeout.sock_connect, timeout.sock_read) == (600, 120, 120)
     assert call["json"] == {"model": "m", "stream": True}
     assert call["headers"]["Accept"] == "text/event-stream"
     assert call["headers"]["Authorization"] == f"Bearer {API_KEY}"

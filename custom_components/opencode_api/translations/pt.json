@@ -189,6 +189,16 @@
             "llm_hass_api": "Controlo do dispositivo: consulta e controla as entidades expostas aos assistentes de voz. Home Assistant: gere o próprio Home Assistant, como automatizações e integrações. Acede a entidades não expostas e destina-se apenas a administradores. Sem nada selecionado, o agente não tem ferramentas.",
             "prompt": "Deixe vazio para utilizar a predefinição do Home Assistant. Pode utilizar modelos."
           }
+        },
+        "model": {
+          "title": "Definições do modelo",
+          "description": "Definições suportadas por {model}.",
+          "data": {
+            "reasoning_effort": "Esforço de raciocínio"
+          },
+          "data_description": {
+            "reasoning_effort": "Quanto o modelo pensa antes de responder. Os níveis mais altos demoram mais e custam mais. \"Automático\" utiliza a predefinição do fornecedor."
+          }
         }
       },
       "abort": {
@@ -244,6 +254,16 @@
           "data_description": {
             "model": "A lista mostra apenas modelos que anunciam suporte de tarefas de texto. [Ver modelos do OpenCode]({models_url}).",
             "prompt": "Adicionadas a cada pedido como texto simples. Os modelos não são processados."
+          }
+        },
+        "model": {
+          "title": "Definições do modelo",
+          "description": "Definições suportadas por {model}.",
+          "data": {
+            "reasoning_effort": "Esforço de raciocínio"
+          },
+          "data_description": {
+            "reasoning_effort": "Quanto o modelo pensa antes de responder. Os níveis mais altos demoram mais e custam mais. \"Automático\" utiliza a predefinição do fornecedor."
           }
         }
       },
@@ -429,6 +449,18 @@
       "options": {
         "payg": "Pagamento por utilização",
         "go": "OpenCode Go (plano de programação)"
+      }
+    },
+    "reasoning_effort": {
+      "options": {
+        "auto": "Automático",
+        "none": "Nenhum",
+        "minimal": "Mínimo",
+        "low": "Baixo",
+        "medium": "Médio",
+        "high": "Alto",
+        "xhigh": "Muito alto",
+        "max": "Máximo"
       }
     }
   },

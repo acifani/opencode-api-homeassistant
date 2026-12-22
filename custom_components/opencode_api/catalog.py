@@ -41,6 +41,8 @@ class ModelRecord:
     # when the model declares none.
     base_url: str | None
     status: str | None = None
+    # The declared reasoning effort levels, in the provider's order.
+    efforts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +58,7 @@ class _Model:
     tools: bool | None
     free: bool
     status: str | None = None
+    efforts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,6 +195,15 @@ def _parse_model(raw: Any) -> _Model | None:
             tool_entry.get("supported"), bool
         ):
             tools = tool_entry["supported"]
+    efforts: tuple[str, ...] = ()
+    if isinstance(capabilities, dict):
+        reasoning = capabilities.get("reasoning")
+        if isinstance(reasoning, dict) and isinstance(reasoning.get("effort"), list):
+            efforts = tuple(
+                level
+                for level in reasoning["effort"]
+                if isinstance(level, str) and level
+            )
 
     status = raw.get("status")
 
@@ -207,6 +219,7 @@ def _parse_model(raw: Any) -> _Model | None:
         tools=tools,
         free=_is_free(raw.get("cost")),
         status=status if isinstance(status, str) and status else None,
+        efforts=efforts,
     )
 
 
@@ -461,6 +474,7 @@ class Catalog:
             attachment_mime_types=declared_attachment_types(model.inputs or ()),
             base_url=_route_base_url(model, rule),
             status=model.status,
+            efforts=model.efforts,
         )
 
 

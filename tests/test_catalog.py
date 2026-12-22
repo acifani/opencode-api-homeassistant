@@ -612,6 +612,24 @@ def test_routes_are_only_checked_for_features_that_restrict_them() -> None:
     assert record.base_url == "https://example.test/inference/openai/v1"
 
 
+def test_listed_efforts_keep_the_providers_levels_and_order() -> None:
+    subject = listed(PLAN_PAYG)
+    rows = {row["id"]: row for row in _ROWS[PLAN_PAYG]}
+
+    for record in subject.models_for("conversation"):
+        declared = rows[record.id]["capabilities"]["reasoning"].get("effort", [])
+        assert record.efforts == tuple(declared)
+
+
+@pytest.mark.parametrize("reasoning", [None, {}, {"effort": "high"}, {"effort": [1]}])
+def test_unusable_effort_metadata_offers_no_levels(reasoning: Any) -> None:
+    row = model("chat")
+    row["capabilities"]["reasoning"] = reasoning
+
+    [record] = catalog(row).models_for("conversation")
+    assert record.efforts == ()
+
+
 def test_stt_offers_payg_transcription_models_including_audio_only_ones() -> None:
     rows = [row for row in _ROWS["payg"] if row["type"] == "transcription"]
 
