@@ -194,10 +194,12 @@
           "title": "模型设置",
           "description": "{model} 支持的设置。",
           "data": {
-            "reasoning_effort": "推理强度"
+            "reasoning_effort": "推理强度",
+            "temperature": "温度"
           },
           "data_description": {
-            "reasoning_effort": "模型在回答前思考的程度。级别越高，耗时越长，费用越高。“自动”使用提供商的默认设置。"
+            "reasoning_effort": "模型在回答前思考的程度。级别越高，耗时越长，费用越高。“自动”使用提供商的默认设置。",
+            "temperature": "值越高，回答越多样。留空则使用提供商的默认设置。"
           }
         }
       },
@@ -221,7 +223,8 @@
       "error": {
         "model_not_supported": "此配置档案未提供此模型用于对话。",
         "model_capabilities_incomplete": "此配置档案的模型列表未说明所选模型是否支持工具。请选择其他模型或清除 Home Assistant 工具。",
-        "tools_not_supported": "此模型未声明支持工具调用。请选择其他模型或清除 Home Assistant 工具。"
+        "tools_not_supported": "此模型未声明支持工具调用。请选择其他模型或清除 Home Assistant 工具。",
+        "temperature_needs_no_reasoning": "只有当推理强度设为“无”时，GPT 模型才接受温度设置。请更改推理强度或清空温度。"
       }
     },
     "text_task": {
@@ -260,10 +263,12 @@
           "title": "模型设置",
           "description": "{model} 支持的设置。",
           "data": {
-            "reasoning_effort": "推理强度"
+            "reasoning_effort": "推理强度",
+            "temperature": "温度"
           },
           "data_description": {
-            "reasoning_effort": "模型在回答前思考的程度。级别越高，耗时越长，费用越高。“自动”使用提供商的默认设置。"
+            "reasoning_effort": "模型在回答前思考的程度。级别越高，耗时越长，费用越高。“自动”使用提供商的默认设置。",
+            "temperature": "值越高，回答越多样。留空则使用提供商的默认设置。"
           }
         }
       },
@@ -285,7 +290,8 @@
         "profile_changed": "表单打开期间此配置档案的密钥已更改。请重新打开表单以选择模型。"
       },
       "error": {
-        "model_not_supported": "此配置档案未提供此模型用于文本任务。"
+        "model_not_supported": "此配置档案未提供此模型用于文本任务。",
+        "temperature_needs_no_reasoning": "只有当推理强度设为“无”时，GPT 模型才接受温度设置。请更改推理强度或清空温度。"
       }
     },
     "decision": {

@@ -194,10 +194,12 @@
           "title": "Modelleinstellungen",
           "description": "Einstellungen, die {model} unterstützt.",
           "data": {
-            "reasoning_effort": "Denkaufwand"
+            "reasoning_effort": "Denkaufwand",
+            "temperature": "Temperatur"
           },
           "data_description": {
-            "reasoning_effort": "Wie viel das Modell nachdenkt, bevor es antwortet. Höhere Stufen dauern länger und kosten mehr. „Automatisch“ verwendet die Standardvorgabe des Anbieters."
+            "reasoning_effort": "Wie viel das Modell nachdenkt, bevor es antwortet. Höhere Stufen dauern länger und kosten mehr. „Automatisch“ verwendet die Standardvorgabe des Anbieters.",
+            "temperature": "Höhere Werte machen Antworten abwechslungsreicher. Leer lassen, um die Standardvorgabe des Anbieters zu verwenden."
           }
         }
       },
@@ -221,7 +223,8 @@
       "error": {
         "model_not_supported": "Dieses Modell wird in diesem Profil nicht für Konversation angeboten.",
         "model_capabilities_incomplete": "Die Modellliste dieses Profils gibt nicht an, ob das gewählte Modell Tools unterstützt. Wähle ein anderes Modell oder leere die Auswahl bei „Tools von Home Assistant“.",
-        "tools_not_supported": "Dieses Modell gibt keine Tool-Nutzung an. Wähle ein anderes Modell oder leere die Auswahl bei „Tools von Home Assistant“."
+        "tools_not_supported": "Dieses Modell gibt keine Tool-Nutzung an. Wähle ein anderes Modell oder leere die Auswahl bei „Tools von Home Assistant“.",
+        "temperature_needs_no_reasoning": "GPT-Modelle akzeptieren eine Temperatur nur, wenn der Denkaufwand auf „Keiner“ steht. Ändere den Denkaufwand oder lösche die Temperatur."
       }
     },
     "text_task": {
@@ -260,10 +263,12 @@
           "title": "Modelleinstellungen",
           "description": "Einstellungen, die {model} unterstützt.",
           "data": {
-            "reasoning_effort": "Denkaufwand"
+            "reasoning_effort": "Denkaufwand",
+            "temperature": "Temperatur"
           },
           "data_description": {
-            "reasoning_effort": "Wie viel das Modell nachdenkt, bevor es antwortet. Höhere Stufen dauern länger und kosten mehr. „Automatisch“ verwendet die Standardvorgabe des Anbieters."
+            "reasoning_effort": "Wie viel das Modell nachdenkt, bevor es antwortet. Höhere Stufen dauern länger und kosten mehr. „Automatisch“ verwendet die Standardvorgabe des Anbieters.",
+            "temperature": "Höhere Werte machen Antworten abwechslungsreicher. Leer lassen, um die Standardvorgabe des Anbieters zu verwenden."
           }
         }
       },
@@ -285,7 +290,8 @@
         "profile_changed": "Der Schlüssel dieses Profils wurde geändert, während das Formular geöffnet war. Öffne das Formular erneut, um ein Modell auszuwählen."
       },
       "error": {
-        "model_not_supported": "Dieses Modell wird in diesem Profil nicht für Text-Tasks angeboten."
+        "model_not_supported": "Dieses Modell wird in diesem Profil nicht für Text-Tasks angeboten.",
+        "temperature_needs_no_reasoning": "GPT-Modelle akzeptieren eine Temperatur nur, wenn der Denkaufwand auf „Keiner“ steht. Ändere den Denkaufwand oder lösche die Temperatur."
       }
     },
     "decision": {

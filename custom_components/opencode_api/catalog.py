@@ -43,6 +43,7 @@ class ModelRecord:
     status: str | None = None
     # The declared reasoning effort levels, in the provider's order.
     efforts: tuple[str, ...] = ()
+    temperature: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +60,7 @@ class _Model:
     free: bool
     status: str | None = None
     efforts: tuple[str, ...] = ()
+    temperature: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -196,7 +198,9 @@ def _parse_model(raw: Any) -> _Model | None:
         ):
             tools = tool_entry["supported"]
     efforts: tuple[str, ...] = ()
+    temperature = False
     if isinstance(capabilities, dict):
+        temperature = capabilities.get("temperature") is True
         reasoning = capabilities.get("reasoning")
         if isinstance(reasoning, dict) and isinstance(reasoning.get("effort"), list):
             efforts = tuple(
@@ -220,6 +224,7 @@ def _parse_model(raw: Any) -> _Model | None:
         free=_is_free(raw.get("cost")),
         status=status if isinstance(status, str) and status else None,
         efforts=efforts,
+        temperature=temperature,
     )
 
 
@@ -475,6 +480,7 @@ class Catalog:
             base_url=_route_base_url(model, rule),
             status=model.status,
             efforts=model.efforts,
+            temperature=model.temperature,
         )
 
 

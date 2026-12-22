@@ -35,6 +35,9 @@ from homeassistant.helpers import llm
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -46,12 +49,14 @@ from homeassistant.helpers.selector import (
 
 from . import RuntimeData, async_load_profile
 from .catalog import Catalog, ModelRecord, ModelStatus
+from .chat import accepts_temperature
 from .client import OpenCodeAuthError, OpenCodeClient, OpenCodeError
 from .const import (
     CONF_GO_CHAT_ACK,
     CONF_PLAN,
     CONF_PROMPT,
     CONF_REASONING_EFFORT,
+    CONF_TEMPERATURE,
     DOMAIN,
     MODELS_PAGE_URLS,
     PLAN_GO,
@@ -551,7 +556,9 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
                     or _DEFAULT_TITLES[self._subentry_type]
                 )
                 self._data = data
-                if self._subentry_type in _CHAT_SUBENTRIES and record.efforts:
+                if self._subentry_type in _CHAT_SUBENTRIES and (
+                    record.efforts or record.temperature
+                ):
                     return await self.async_step_model()
                 return self._save()
 
@@ -570,28 +577,49 @@ class OpenCodeApiSubentryFlow(ConfigSubentryFlow):
         """Offer the settings the chosen model declares, then save."""
         if reason := self._abort_reason(self._get_entry()):
             return self.async_abort(reason=reason)
+        record = self._record
+        errors: dict[str, str] = {}
         if user_input is not None:
-            if user_input[CONF_REASONING_EFFORT] != _EFFORT_AUTO:
+            if user_input.get(CONF_REASONING_EFFORT) == _EFFORT_AUTO:
+                user_input.pop(CONF_REASONING_EFFORT)
+            if CONF_TEMPERATURE in user_input and not accepts_temperature(
+                record, user_input.get(CONF_REASONING_EFFORT)
+            ):
+                errors[CONF_TEMPERATURE] = "temperature_needs_no_reasoning"
+            else:
                 self._data.update(user_input)
-            return self._save()
+                return self._save()
 
-        efforts = self._record.efforts
-        effort = self._existing().get(CONF_REASONING_EFFORT)
+        values = self._existing() if user_input is None else user_input
+        schema: dict[Any, Any] = {}
+        if record.efforts:
+            effort = values.get(CONF_REASONING_EFFORT)
+            schema[
+                probatio.Optional(
+                    CONF_REASONING_EFFORT,
+                    default=effort if effort in record.efforts else _EFFORT_AUTO,
+                )
+            ] = SelectSelector(
+                SelectSelectorConfig(
+                    options=[_EFFORT_AUTO, *record.efforts],
+                    translation_key=CONF_REASONING_EFFORT,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            )
+        if record.temperature:
+            schema[
+                probatio.Optional(
+                    CONF_TEMPERATURE,
+                    description={"suggested_value": values.get(CONF_TEMPERATURE)},
+                )
+            ] = NumberSelector(
+                NumberSelectorConfig(
+                    min=0, max=2, step=0.1, mode=NumberSelectorMode.BOX
+                )
+            )
         return self.async_show_form(
             step_id="model",
-            data_schema=probatio.Schema(
-                {
-                    probatio.Optional(
-                        CONF_REASONING_EFFORT,
-                        default=effort if effort in efforts else _EFFORT_AUTO,
-                    ): SelectSelector(
-                        SelectSelectorConfig(
-                            options=[_EFFORT_AUTO, *efforts],
-                            translation_key=CONF_REASONING_EFFORT,
-                            mode=SelectSelectorMode.DROPDOWN,
-                        )
-                    )
-                }
-            ),
-            description_placeholders={"model": self._record.name},
+            data_schema=probatio.Schema(schema),
+            errors=errors or None,
+            description_placeholders={"model": record.name},
         )

@@ -278,27 +278,49 @@ async def test_plain_answer_reaches_the_user(
 
 
 @pytest.mark.parametrize(
-    ("settings", "sent"),
+    ("model", "temperature", "settings", "sent"),
     [
-        ({}, {}),
-        ({"reasoning_effort": "low"}, {"reasoning_effort": "low"}),
-        # The model stopped declaring the saved level.
-        ({"reasoning_effort": "max"}, {}),
+        (CHAT_MODEL_ID, True, {}, {}),
+        (
+            CHAT_MODEL_ID,
+            True,
+            {"reasoning_effort": "low", "temperature": 0.0},
+            {"reasoning_effort": "low", "temperature": 0.0},
+        ),
+        # The model stopped declaring the saved level and temperature.
+        (CHAT_MODEL_ID, False, {"reasoning_effort": "max", "temperature": 1.0}, {}),
+        # GPT models can refuse a temperature while they reason.
+        ("gpt-test", True, {"temperature": 1.0}, {}),
+        (
+            "gpt-test",
+            True,
+            {"reasoning_effort": "low", "temperature": 1.0},
+            {"reasoning_effort": "low"},
+        ),
+        (
+            "gpt-test",
+            True,
+            {"reasoning_effort": "none", "temperature": 1.0},
+            {"reasoning_effort": "none", "temperature": 1.0},
+        ),
     ],
 )
 async def test_request_carries_only_settings_the_model_declares(
     hass: HomeAssistant,
     aioclient_mock: Any,
     enable_custom_integrations: None,
+    model: str,
+    temperature: bool,
     settings: dict[str, Any],
     sent: dict[str, Any],
 ) -> None:
-    row = model_record(CHAT_MODEL_ID, "chat", ("chat-completions",))
-    row["capabilities"]["reasoning"] = {"supported": True, "effort": ["low", "high"]}
+    row = model_record(model, "chat", ("chat-completions",))
+    row["capabilities"]["reasoning"] = {"supported": True, "effort": ["none", "low"]}
+    row["capabilities"]["temperature"] = temperature
     aioclient_mock.get(PAYG_MODELS_URL, json={"object": "list", "data": [row]})
     entity_id = await _setup(
         hass,
-        _make_entry(plan=PLAN_PAYG, settings=settings),
+        _make_entry(plan=PLAN_PAYG, model=model, settings=settings),
         enable_custom_integrations=enable_custom_integrations,
     )
     _queue_chat(aioclient_mock, PLAN_PAYG, [_text_chunk("Hi.")])
@@ -307,7 +329,7 @@ async def test_request_carries_only_settings_the_model_declares(
 
     [call] = post_calls(aioclient_mock)
     body = {key: value for key, value in call[2].items() if key != "messages"}
-    assert body == {"model": CHAT_MODEL_ID, "stream": True, **sent}
+    assert body == {"model": model, "stream": True, **sent}
 
 
 async def test_generated_conversation_id_is_the_go_session_header(
