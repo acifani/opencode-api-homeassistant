@@ -4,7 +4,7 @@ from typing import Any, cast
 
 import pytest
 
-from custom_components.opencode_api.catalog import Catalog, ModelStatus
+from custom_components.opencode_api.catalog import Catalog, ModelRecord, ModelStatus
 from custom_components.opencode_api.const import PLAN_GO, PLAN_PAYG, Plan
 
 
@@ -45,7 +45,7 @@ def catalog(*models: Any, plan: Plan = PLAN_PAYG) -> Catalog:
     return Catalog.from_response({"object": "list", "data": list(models)}, plan=plan)
 
 
-def ids(models: tuple[Any, ...]) -> tuple[str, ...]:
+def ids(models: tuple[ModelRecord, ...]) -> tuple[str, ...]:
     return tuple(item.id for item in models)
 
 

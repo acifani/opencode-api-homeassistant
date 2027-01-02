@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -70,6 +70,7 @@ class CatalogCoordinator(DataUpdateCoordinator[Catalog]):
         self._plan = plan
         self.data = catalog
 
+    @override
     async def _async_update_data(self) -> Catalog:
         try:
             catalog = Catalog.from_response(
@@ -120,6 +121,7 @@ class GoUsageCoordinator(DataUpdateCoordinator[GoUsage]):
         )
         self._client = client
 
+    @override
     async def _async_update_data(self) -> GoUsage:
         try:
             return await self._client.async_go_usage()

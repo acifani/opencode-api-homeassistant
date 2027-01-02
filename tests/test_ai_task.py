@@ -11,7 +11,7 @@ import base64
 import json
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, cast, override
 from unittest.mock import patch
 
 import probatio
@@ -138,7 +138,9 @@ def _posts(aioclient_mock: AiohttpClientMocker, url: str) -> list[tuple[Any, ...
 
 def _session_header(call: tuple[Any, ...]) -> str | None:
     headers = call[3]
-    return headers.get(SESSION_HEADER) if headers else None
+    session = headers.get(SESSION_HEADER) if headers else None
+    assert session is None or isinstance(session, str)
+    return session
 
 
 def _entity_id(
@@ -291,6 +293,7 @@ class _RecordingTool(llm.Tool):
     def __init__(self, calls: list[dict[str, Any]]) -> None:
         self.calls = calls
 
+    @override
     async def async_call(
         self,
         hass: HomeAssistant,
@@ -311,6 +314,7 @@ class _ToolAPI(llm.API):
         )
         self.calls = calls
 
+    @override
     async def async_get_api_instance(
         self, llm_context: llm.LLMContext
     ) -> llm.APIInstance:

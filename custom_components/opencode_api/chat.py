@@ -320,18 +320,19 @@ def _reject_media_not_inlined(body: Mapping[str, Any]) -> None:
                 )
 
 
-def _as_text(value: Any) -> str | None:
+def _as_text(value: object) -> str | None:
     """Normalize text content, including list-of-parts content."""
     if value is None:
         return None
     if isinstance(value, str):
         return value
     if isinstance(value, list):
-        return "".join(
+        texts: list[str] = [
             part.get("text", "")
             for part in value
             if isinstance(part, Mapping) and part.get("type") == "text"
-        )
+        ]
+        return "".join(texts)
     return str(value)
 
 

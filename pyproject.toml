@@ -38,3 +38,23 @@ filterwarnings = [
 
 [tool.ruff]
 target-version = "py314"
+
+[tool.ruff.lint]
+extend-select = [
+    "ASYNC", "B", "C4", "DTZ", "EXE", "G", "I", "LOG", "PIE", "RUF", "SIM", "T20", "UP",
+]
+allowed-confusables = ["›"]
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+division-by-zero = "error"
+invalid-ignore-comment = "error"
+missing-override-decorator = "error"
+missing-type-argument = "error"
+non-exhaustive-match = "error"
+possibly-unresolved-reference = "error"
+redundant-cast = "error"
+unsound-return = "error"
+unused-coroutine = "error"
+unused-ignore-comment = "error"
+unused-type-ignore-comment = "error"
