@@ -62,12 +62,14 @@ To change the profile, open its menu under **Settings** > **Devices & services**
 4. Choose a model from the list for that type.
 5. For a conversation, select one or more **Home Assistant tools** to let the agent query or control Home Assistant.
 6. To guide a conversation agent or text task, add optional **Instructions**. Conversation instructions support Home Assistant templates; text task instructions are plain text.
+7. For conversations and text tasks, **Model settings** appears if the model supports it. Leave **Reasoning effort** on **Auto** and **Temperature** blank to use the provider's defaults. GPT models accept a temperature only with effort set to **None**.
 
 The model list shows only models that support the profile's plan and the subentry type. Tools and attachment types also depend on the model.
 
 ## Use
 
 - **Assist.** Under **Settings** > **Voice assistants**, edit an assistant and choose your OpenCode conversation agent. To let the agent control devices, enable Home Assistant tools on the subentry and expose the relevant entities under **Voice assistants** > **Expose**.
+- **Speech-to-text.** Your voice assistant's language guides transcription when it has a two-letter code. Use **Context** for names or terms the model should spell correctly.
 - **AI Tasks.** In an automation, script, or **Settings** > **Tools** > **Actions**, select `ai_task.generate_data`, `ai_task.evaluate`, or `ai_task.generate_image`. Select the corresponding OpenCode AI Task entity. Image tasks accept reference images only with Grok Imagine and Nano Banana.
 
 The integration sends prompts, supported attachments, and enabled tool results to OpenCode. On Go, it also sends the Home Assistant conversation ID for routing. If you supply a custom ID, don't put sensitive information in it. See [model privacy and retention](https://opencode.ai/docs/console/go/#privacy).
