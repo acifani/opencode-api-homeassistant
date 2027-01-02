@@ -129,7 +129,7 @@ def _price(value: Any) -> float | None:
     if not isinstance(value, dict):
         return None
     price = value.get("price")
-    return price if type(price) in (int, float) else None
+    return price if type(price) is int or type(price) is float else None
 
 
 def _is_free(cost: Any) -> bool:

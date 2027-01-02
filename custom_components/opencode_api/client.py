@@ -17,7 +17,7 @@ from contextlib import aclosing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from hashlib import sha256
-from typing import Any, Protocol
+from typing import Any, Protocol, override
 
 import aiohttp
 
@@ -169,10 +169,7 @@ def _parse_usage_window(raw: Any) -> GoUsageWindow:
         except ValueError:
             resets_at = None
         else:
-            if resets_at.tzinfo is None:
-                resets_at = None
-            else:
-                resets_at = resets_at.astimezone(UTC)
+            resets_at = None if resets_at.tzinfo is None else resets_at.astimezone(UTC)
     return GoUsageWindow(
         status=status if isinstance(status, str) else None,
         percent=percent,
@@ -294,6 +291,7 @@ class OpenCodeClient:
         self._session = session
         self._api_key = api_key
 
+    @override
     def __repr__(self) -> str:
         return f"OpenCodeClient(plan={self._plan!r})"
 
@@ -314,7 +312,7 @@ class OpenCodeClient:
             raise ValueError("Usage meters are only available on OpenCode Go")
         url = f"{_BASE_URLS[PLAN_GO]}/{_GO_USAGE_PATH}"
         body = await self._async_request(
-            "GET", url, headers=self._headers(), timeout=_MODELS_TIMEOUT
+            "GET", url, headers=self._headers(), request_timeout=_MODELS_TIMEOUT
         )
         return GoUsage.from_response(body)
 
@@ -417,14 +415,15 @@ class OpenCodeClient:
         payload: Mapping[str, Any] | aiohttp.FormData | None = None,
         is_models: bool = False,
         max_bytes: int = _MAX_RESPONSE_BYTES,
-        timeout: aiohttp.ClientTimeout | None = None,
+        request_timeout: aiohttp.ClientTimeout | None = None,
     ) -> Any:
         try:
             async with self._session.request(
                 method,
                 url,
                 headers=headers,
-                timeout=timeout or (_MODELS_TIMEOUT if is_models else _REQUEST_TIMEOUT),
+                timeout=request_timeout
+                or (_MODELS_TIMEOUT if is_models else _REQUEST_TIMEOUT),
                 allow_redirects=False,
                 **(
                     {"data": payload}

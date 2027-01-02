@@ -1326,7 +1326,15 @@ def _effort_field(flow: Any) -> tuple[list[str], str]:
     """Return the offered effort levels and the preselected one."""
     [(marker, selector)] = flow["data_schema"].schema.items()
     assert marker == CONF_REASONING_EFFORT
-    return selector.config["options"], marker.default()
+    options = selector.config["options"]
+    default = marker.default()
+    assert isinstance(options, list)
+    levels: list[str] = []
+    for item in options:
+        assert isinstance(item, str)
+        levels.append(item)
+    assert isinstance(default, str)
+    return levels, default
 
 
 @pytest.mark.parametrize("kind", [SUBENTRY_CONVERSATION, SUBENTRY_TEXT_TASK])

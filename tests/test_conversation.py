@@ -8,7 +8,7 @@ request leaves the process and no real inference runs.
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, override
 
 import probatio
 import pytest
@@ -209,13 +209,17 @@ async def _process(
 
 
 def _speech(result: dict[str, Any]) -> str:
-    return result["response"]["speech"]["plain"]["speech"]
+    speech = result["response"]["speech"]["plain"]["speech"]
+    assert isinstance(speech, str)
+    return speech
 
 
 def _session_header(call: tuple[Any, ...]) -> str | None:
     """Return the session header of one chat POST, if the agent sent one."""
     headers = call[3]
-    return None if headers is None else headers.get(SESSION_HEADER)
+    session = None if headers is None else headers.get(SESSION_HEADER)
+    assert session is None or isinstance(session, str)
+    return session
 
 
 class _RecordingTool(llm.Tool):
@@ -227,6 +231,7 @@ class _RecordingTool(llm.Tool):
     def __init__(self, calls: list[dict[str, Any]]) -> None:
         self.calls = calls
 
+    @override
     async def async_call(
         self,
         hass: HomeAssistant,
@@ -244,6 +249,7 @@ class _RecordingAPI(llm.API):
         )
         self.calls = calls
 
+    @override
     async def async_get_api_instance(
         self, llm_context: llm.LLMContext
     ) -> llm.APIInstance:

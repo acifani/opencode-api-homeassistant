@@ -211,9 +211,7 @@ class OpenCodeApiConfigFlow(ConfigFlow, domain=DOMAIN):
         cls, config_entry: ConfigEntry
     ) -> dict[str, type[ConfigSubentryFlow]]:
         """Declare the flow types HA caches before the profile loads."""
-        return {
-            subentry_type: OpenCodeApiSubentryFlow for subentry_type in _DEFAULT_TITLES
-        }
+        return dict.fromkeys(_DEFAULT_TITLES, OpenCodeApiSubentryFlow)
 
     async def _async_validate(
         self, data: Mapping[str, Any]

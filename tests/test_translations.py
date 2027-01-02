@@ -38,8 +38,9 @@ def _placeholders(message: str) -> set[str]:
 
 def _is_issue(call: ast.Call) -> bool:
     func = call.func
-    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
-    return name == "async_create_issue"
+    if isinstance(func, ast.Attribute):
+        return func.attr == "async_create_issue"
+    return isinstance(func, ast.Name) and func.id == "async_create_issue"
 
 
 def _used_keys(*, issues: bool = False) -> list[tuple[str, int, str, set[str]]]:
