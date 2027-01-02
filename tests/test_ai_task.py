@@ -648,6 +648,29 @@ async def test_structured_task_sends_the_saved_model_settings(
     assert post[2]["response_format"] == {"type": "json_object"}
 
 
+async def test_text_task_sends_the_saved_temperature(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    models: dict[str, Any],
+    setup_profile: Callable[..., Any],
+) -> None:
+    models["data"][0]["capabilities"]["temperature"] = True
+    subentry = _subentry(SUBENTRY_TEXT_TASK, "Writer", "chat-model")
+    subentry["data"]["temperature"] = 0.0
+    entry = await setup_profile(subentries=[subentry])
+    _mock_chat(aioclient_mock, "Done.")
+
+    result = await _generate(
+        hass,
+        _entity_id(hass, entry, SUBENTRY_TEXT_TASK),
+        "Summarize the home state",
+    )
+
+    assert result["data"] == "Done."
+    [post] = _posts(aioclient_mock, CHAT_URL)
+    assert post[2]["temperature"] == 0.0
+
+
 @pytest.mark.parametrize(
     "provider_json",
     [
